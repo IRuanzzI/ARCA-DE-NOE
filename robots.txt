@@ -1,2 +1,5 @@
 User-agent: *
-Disallow: /admin.html/
+Allow: /
+Disallow: /admin.html
+
+Sitemap: https://arca-de-noe-phi.vercel.app/sitemap.xml

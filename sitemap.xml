@@ -1,10 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-       <loc>https://arca-de-noe-phi.vercel.app/</loc>
-       <lastmod>2026-10-29T15:23:53+00:00</lastmod>
-       <priority>1.0000</priority>
+    <loc>https://arca-de-noe-phi.vercel.app/</loc>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://arca-de-noe-phi.vercel.app/assets/imgs/og-arca.jpg</image:loc>
+      <image:title>Associação Arca de Noé</image:title>
+      <image:caption>Logo da Associação Arca de Noé: uma arca com cães, gato e coelho, em Várzea da Palma (MG)</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://arca-de-noe-phi.vercel.app/assets/imgs/resgatado-1.jpeg</image:loc>
+      <image:title>Guerreiro, o primeiro resgate da Arca de Noé</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://arca-de-noe-phi.vercel.app/assets/imgs/qrcode-pix.png</image:loc>
+      <image:title>QR Code Pix para doar à Arca de Noé</image:title>
+    </image:image>
   </url>
 </urlset>

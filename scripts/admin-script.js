@@ -1,1892 +1,1171 @@
-const token = localStorage.getItem('jwt_token');
-const cargo = localStorage.getItem('cargo');
+'use strict';
 
-if (!token) {
-    window.location.replace('index.html');
+/* =========================================================================
+   ARCA DE NOÉ — painel administrativo
+   ========================================================================= */
+
+const API_URL = 'https://arca-de-noe.rga.tec.br';
+const PLACEHOLDER = 'assets/imgs/placeholder.svg';
+const CHAVES_SESSAO = ['jwt_token', 'nome', 'cargo', 'usuario.id'];
+
+const $ = (seletor, raiz = document) => raiz.querySelector(seletor);
+const $$ = (seletor, raiz = document) => Array.from(raiz.querySelectorAll(seletor));
+
+const estado = {
+    animais: [], solicitacoes: [], diario: [], lancamentos: [], estrelas: [], documentos: [],
+    filtroSolicitacoes: 'todas'
+};
+
+/* ------------------------------------------------------------------ utilidades */
+function esc(valor) {
+    return String(valor ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-
-//https://arca-de-noe.rga.tec.br
-
-const API_URL = "https://arca-de-noe.rga.tec.br"
-
-document.addEventListener('input', function (event) {
-    const elemento = event.target;
-
-    if (elemento.tagName === 'INPUT' || elemento.tagName === 'TEXTAREA') {
-
-        // Ignora arquivos, senhas, e-mails e a classe de exceção
-        if (elemento.type === 'file' ||
-            elemento.type === 'password' ||
-            elemento.type === 'email' ||
-            elemento.classList.contains('ignorar-maiusculo')) {
-            return;
-        }
-
-        const tiposValidos = ['text', 'search', 'url', 'tel'];
-        if (elemento.tagName === 'TEXTAREA' || tiposValidos.includes(elemento.type)) {
-
-            const start = elemento.selectionStart;
-            const end = elemento.selectionEnd;
-
-            elemento.value = elemento.value.toUpperCase();
-
-            elemento.setSelectionRange(start, end);
-        }
-    }
-});
-
-document.addEventListener('DOMContentLoaded', () => {
-
-
-    const navButtons = document.querySelectorAll('.nav-btn');
-    const dashCards = document.querySelectorAll('.dash-card');
-    const botoesVoltar = document.querySelectorAll('.btn-voltar-dash');
-    const sections = document.querySelectorAll('.admin-section');
-
-
-    const nome = document.getElementById('name-of-user');
-    const nomeLogg = localStorage.getItem('nome');
-    nome.innerText = nomeLogg;
-
-    const cargo = document.getElementById('role-of-user');
-    const cargoLogg = localStorage.getItem('cargo');
-    cargo.innerText = cargoLogg;
-
-
-
-    const btnNovoLancamento = document.getElementById('btnNovoLancamento');
-    const btnCancelarLancamento = document.getElementById('cancelarLancamento');
-    const formFinanceiro = document.getElementById('formulario-financeiro');
-
-    if (btnNovoLancamento && formFinanceiro) {
-        btnNovoLancamento.addEventListener('click', () => {
-            formFinanceiro.classList.remove('hide');
-            // Por padrão, colocar a data de hoje
-            document.getElementById('fin-data').value = new Date().toISOString().split('T')[0];
-        });
-    }
-
-    if (btnCancelarLancamento && formFinanceiro) {
-        btnCancelarLancamento.addEventListener('click', () => {
-            formFinanceiro.classList.add('hide');
-            document.getElementById('form-registro-financeiro').reset();
-        });
-    }
-
-    const formRegFinanceiro = document.getElementById('form-registro-financeiro');
-    if (formRegFinanceiro) {
-        formRegFinanceiro.addEventListener('submit', novoLancamento);
-    }
-
-    // Eventos de Filtro
-    const filtroTipo = document.getElementById('filtro-tipo-financeiro');
-    const filtroMes = document.getElementById('filtro-mes-financeiro');
-
-    if (filtroTipo) filtroTipo.addEventListener('change', aplicarFiltrosFinanceiros);
-
-    if (filtroMes) {
-        filtroMes.addEventListener('change', aplicarFiltrosFinanceiros);
-        // --> ADICIONA ESTAS DUAS LINHAS PARA DEFINIR O MÊS ATUAL
-        const dataAtual = new Date();
-        const mesAnoFormatoString = `${dataAtual.getFullYear()}-${String(dataAtual.getMonth() + 1).padStart(2, '0')}`;
-        filtroMes.value = mesAnoFormatoString;
-    }
-
-
-
-
-
-    function alternarSecao(targetId) {
-        navButtons.forEach(btn => {
-            if (btn.getAttribute('data-target') === targetId) {
-                btn.classList.add('active');
-            } else {
-                btn.classList.remove('active');
-            }
-        });
-
-        sections.forEach(sec => sec.classList.add('hide'));
-
-        const targetSection = document.getElementById(targetId);
-        if (targetSection) {
-            targetSection.classList.remove('hide');
-        }
-
-        // ==========================================
-        // LAZY LOADING (Carrega dados apenas ao abrir a aba)
-        // ==========================================
-        switch (targetId) {
-            case 'dia-a-dia':
-                carregarDiarioAdmin();
-                break;
-            case 'animais':
-                carregarAnimais();
-                break;
-            case 'doacoes':
-                carregarFinanceiro();
-                break;
-            case 'documentos':
-                carregarDocumentosGerais();
-                break;
-            case 'solicitacoes':
-                solicitacoes();
-                break;
-            case 'estrelinhas':
-                carregarEstrelinhas();
-                break;
-
-        }
-    }
-
-    navButtons.forEach(button => {
-        button.addEventListener('click', () => {
-            alternarSecao(button.getAttribute('data-target'));
-        });
-    });
-
-    dashCards.forEach(card => {
-        card.addEventListener('click', () => {
-            const alvo = card.getAttribute('data-target');
-
-
-            if (alvo) {
-                alternarSecao(alvo);
-            }
-        });
-    });
-
-    botoesVoltar.forEach(botao => {
-        botao.addEventListener('click', () => {
-            alternarSecao('dashboard');
-        });
-    });
-
-
-
-    const btnCancelarRegistro = document.getElementById('cancelarRegistro');
-    const botaoRegistrarAnimal = document.getElementById('btnAddAnimal');
-
-    const formulario = document.querySelector('.form-animal');
-
-    if (botaoRegistrarAnimal && formulario) {
-        botaoRegistrarAnimal.addEventListener('click', (evento) => {
-            evento.preventDefault();
-
-            formulario.classList.remove('hide');
-
-            formulario.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-    }
-
-    if (btnCancelarRegistro && formulario) {
-        btnCancelarRegistro.addEventListener('click', () => {
-            formulario.classList.add('hide');
-        });
-    }
-
-    const formRegistro = document.getElementById('form-registro-animal');
-    if (formRegistro) {
-        formRegistro.addEventListener('submit', addCad);
-    }
-
-    // ==========================================
-    // EXIBIR NOME DO FICHEIRO SELECIONADO (ARCA)
-    // ==========================================
-    const inputNovoDocArca = document.getElementById('input-novo-doc');
-    const displayNomeFicheiroArca = document.getElementById('nome-ficheiro-selecionado-arca');
-    const inputNomeDigitadoArca = document.getElementById('nome-ficheiro');
-
-    if (inputNovoDocArca && displayNomeFicheiroArca) {
-        inputNovoDocArca.addEventListener('change', function () {
-            if (this.files && this.files.length > 0) {
-                const nomeFicheiro = this.files[0].name;
-                displayNomeFicheiroArca.textContent = nomeFicheiro;
-                displayNomeFicheiroArca.style.color = "var(--cor-texto)";
-
-                // Preencher automaticamente o campo "Nome:" se estiver vazio
-                if (inputNomeDigitadoArca && inputNomeDigitadoArca.value.trim() === '') {
-                    const nomeSemExtensao = nomeFicheiro.split('.').slice(0, -1).join('.');
-                    inputNomeDigitadoArca.value = nomeSemExtensao.toUpperCase();
-                }
-            } else {
-                displayNomeFicheiroArca.textContent = "Nenhum ficheiro selecionado";
-                displayNomeFicheiroArca.style.color = "var(--cor-texto-claro)";
-            }
-        });
-    }
-
-    // ==========================================
-    // EXIBIR NOME DO FICHEIRO SELECIONADO (PRONTUÁRIO)
-    // ==========================================
-    // ==========================================
-    // EXIBIR NOME DO FICHEIRO SELECIONADO (PRONTUÁRIO)
-    // ==========================================
-    const inputNovoDocProntuario = document.getElementById('input-novo-doc-prontuario');
-    const displayNomeFicheiroProntuario = document.getElementById('nome-ficheiro-selecionado-prontuario');
-
-    if (inputNovoDocProntuario && displayNomeFicheiroProntuario) {
-        inputNovoDocProntuario.addEventListener('change', function () {
-            if (this.files && this.files.length > 0) {
-                // Apenas pega o nome para mostrar no ecrã
-                const nomeFicheiro = this.files[0].name;
-                displayNomeFicheiroProntuario.textContent = nomeFicheiro;
-                displayNomeFicheiroProntuario.style.color = "var(--cor-texto)";
-            } else {
-                displayNomeFicheiroProntuario.textContent = "Nenhum ficheiro selecionado";
-                displayNomeFicheiroProntuario.style.color = "var(--cor-texto-claro)";
-            }
-        });
-    }
-
-    // Fechamento do Modal do Dia-a-Dia no Admin
-    const btnFecharModalDiario = document.getElementById('fechar-modal-diario');
-    const modalDiarioCarrossel = document.getElementById('modal-diario-carrossel');
-
-    if (btnFecharModalDiario && modalDiarioCarrossel) {
-        btnFecharModalDiario.addEventListener('click', () => {
-            modalDiarioCarrossel.classList.add('hide');
-            document.body.classList.remove('no-scroll');
-        });
-
-        modalDiarioCarrossel.addEventListener('click', (e) => {
-            if (e.target === modalDiarioCarrossel) {
-                modalDiarioCarrossel.classList.add('hide');
-                document.body.classList.remove('no-scroll');
-            }
-        });
-    }
-
-});
-
-async function fetchAutenticado(endpoint, options = {}) {
-    const token = localStorage.getItem('jwt_token');
-    options.headers = options.headers || {};
-
-    if (token) {
-        options.headers['Authorization'] = `Bearer ${token}`;
-    }
-
-    try {
-        const response = await fetch(`${API_URL}${endpoint}`, options);
-
-
-        if (response.status === 401 || response.status === 403) {
-            alert('A sua sessão expirou ou não tem permissões. Por favor, faça login novamente.');
-
-            // Limpa os dados falsos/expirados
-            localStorage.removeItem('jwt_token');
-            localStorage.removeItem('nome');
-            localStorage.removeItem('cargo');
-
-            // Redireciona para o início
-            window.location.replace('index.html');
-            return null;
-        }
-
-        return response;
-    } catch (error) {
-        console.error("Erro na comunicação com o servidor:", error);
-        throw error;
-    }
+// Só aceita imagem em data URL, https ou arquivo do próprio site. "null", vazio e o antigo
+// "default-placeholder.jpeg" (arquivo que não existe) viram o placeholder, em vez de imagem quebrada.
+function imgSegura(src) {
+    if (typeof src !== 'string') return PLACEHOLDER;
+    const s = src.trim();
+    if (!s || /^(null|undefined)$/i.test(s) || s.includes('default-placeholder')) return PLACEHOLDER;
+    return /^(data:image\/(png|jpe?g|webp|gif);base64,|https:\/\/|\/?assets\/)/i.test(s) ? s : PLACEHOLDER;
 }
 
-async function addCad(e) {
-    e.preventDefault();
+const moeda = (n) => (Number(n) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const soDigitos = (t) => String(t ?? '').replace(/\D/g, '');
+const hojeISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const mesAtualISO = () => hojeISO().slice(0, 7);
 
-    // 1. Validação de cargo alinhada com o seu Spring Security
-    const cargo = localStorage.getItem('cargo');
-    if (cargo !== 'ADMIN') {
-        alert('Apenas a Diretoria pode registrar animais.');
-        return;
-    }
-
-    // 2. Buscando os valores usando os IDs que realmente existem no HTML
-    const nome = document.getElementById('nome').value.trim();
-    const fotoInput = document.getElementById('animalPicture');
-
-    // 3. Declaramos a variável vazia primeiro, para existir no escopo inteiro
-    let fotoFinal = null;
-
-    if (fotoInput && fotoInput.files && fotoInput.files.length > 0) {
-        try {
-            // Se a conversão der certo, preenchemos a variável
-            fotoFinal = await convertFileToBase64(fotoInput.files[0]);
-        } catch (err) {
-            console.error("Erro ao converter foto:", err);
-            alert("Erro ao processar o arquivo de imagem.");
-            return;
-        }
-    }
-
-    // 4. Montamos o objeto referenciando a variável que acabamos de criar
-    const novoAnimal = {
-        nome: nome,
-        foto: fotoFinal,
-        disponivel: true
-    };
-
-    // 5. Envio para o Java
-    try {
-        const response = await fetchAutenticado('/animal/create', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(novoAnimal)
-        });
-
-        if (response.ok) {
-            // Limpando o formulário pelo ID correto que definimos antes
-            document.getElementById('form-registro-animal').reset();
-            alert('Animal cadastrado com sucesso!');
-            carregarAnimais();
-
-            // Dica de usabilidade: Fechar o formulário de registro automaticamente
-            document.querySelector('.form-animal').classList.add('hide');
-        } else {
-            alert('Erro ao cadastrar animal.');
-        }
-    } catch (error) {
-        console.error('Erro:', error);
-    }
+function dataBR(texto) {
+    const m = String(texto ?? '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : String(texto ?? '');
 }
 
-function convertFileToBase64(file) {
+function icones() {
+    if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+}
+
+function lerArquivo(arquivo) {
     return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = error => reject(error);
-        reader.readAsDataURL(file);
+        const leitor = new FileReader();
+        leitor.onload = () => resolve(leitor.result);
+        leitor.onerror = () => reject(leitor.error);
+        leitor.readAsDataURL(arquivo);
     });
 }
 
-function compressImageToBase64(file, maxWidth = 1080, maxHeight = 1080, quality = 0.7) {
+// Reduz a imagem antes de enviar (base64 gigante deixa o site e o banco lentos)
+function comprimirImagem(arquivo, maxLado = 1200, qualidade = 0.8) {
     return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-
-        reader.onload = (event) => {
+        const leitor = new FileReader();
+        leitor.onerror = () => reject(leitor.error);
+        leitor.onload = (ev) => {
             const img = new Image();
-            img.src = event.target.result;
-
+            img.onerror = () => reject(new Error('Imagem inválida'));
             img.onload = () => {
-                let width = img.width;
-                let height = img.height;
-
-                // Calcula as novas dimensões mantendo a proporção
-                if (width > height) {
-                    if (width > maxWidth) {
-                        height = Math.round((height * maxWidth) / width);
-                        width = maxWidth;
-                    }
-                } else {
-                    if (height > maxHeight) {
-                        width = Math.round((width * maxHeight) / height);
-                        height = maxHeight;
-                    }
-                }
-
-                // Cria o canvas e desenha a imagem redimensionada
+                let { width, height } = img;
+                const escala = Math.min(1, maxLado / Math.max(width, height));
+                width = Math.round(width * escala);
+                height = Math.round(height * escala);
                 const canvas = document.createElement('canvas');
                 canvas.width = width;
                 canvas.height = height;
                 const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#fff'; // PNG com transparência vira JPEG sem fundo preto
+                ctx.fillRect(0, 0, width, height);
                 ctx.drawImage(img, 0, 0, width, height);
-
-                // Exporta como Base64 no formato JPEG com compressão
-                const dataUrl = canvas.toDataURL('image/jpeg', quality);
-                resolve(dataUrl);
+                resolve(canvas.toDataURL('image/jpeg', qualidade));
             };
-            img.onerror = (error) => reject(error);
+            img.src = ev.target.result;
         };
-        reader.onerror = (error) => reject(error);
+        leitor.readAsDataURL(arquivo);
     });
 }
 
-async function abrirModalProntuario(animalId) {
-    try {
-        // GET simples, apenas com a URL do ID
-        const response = await fetchAutenticado(`/animal/prontuario/${animalId}`, {
-            method: 'GET'
-        });
+function extensaoDe(dataUrl) {
+    const m = String(dataUrl).match(/^data:([^;,]+)/);
+    const mime = m ? m[1] : '';
+    return ({ 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' })[mime] || 'bin';
+}
+const ehPdf = (dataUrl) => /^data:application\/pdf/i.test(String(dataUrl));
+const ehDataUrl = (v) => typeof v === 'string' && /^data:[^;,]+[;,]/.test(v);
 
-        // Guardamos o ID no input escondido, independentemente se já existe prontuário ou não
-        document.getElementById('modal-animal-id').value = animalId;
-
-        if (response.ok) {
-            // Se encontrou o prontuário, extraímos o JSON
-            const prontuario = await response.json();
-
-            // Preenchemos os campos do formulário com os dados do banco!
-            document.getElementById('modal-especie').value = prontuario.especie || '';
-            document.getElementById('modal-idade').value = prontuario.idade || '';
-            document.getElementById('modal-peso').value = prontuario.peso || '';
-
-            // Tratamento especial para selects e listas
-            if (prontuario.castrado !== null) {
-                document.getElementById('modal-castrado').value = prontuario.castrado.toString();
-            }
-            if (prontuario.vacinado !== null) {
-                document.getElementById('modal-vacinado').value = prontuario.vacinado.toString();
-            }
-            if (prontuario.vacinas && prontuario.vacinas.length > 0) {
-                document.getElementById('modal-vacinas').value = prontuario.vacinas.join(', ');
-            }
-            document.getElementById('modal-entrada').value = prontuario.dataEntrada || '';
-            document.getElementById('modal-saida').value = prontuario.dataSaida || '';
-            document.getElementById('modal-adotante').value = prontuario.adotante || '';
-
-            document.getElementById('modal-info').value = prontuario.info || '';
-
-
-        } else if (response.status === 404) {
-            // Se não encontrou (404), apenas limpamos o formulário para um cadastro novo
-            document.getElementById('form-prontuario').reset();
-        } else {
-            alert('Erro ao buscar o prontuário.');
-            return; // Se for outro erro, para a execução e não abre o modal
-        }
-
-        // Finalmente, mostramos o modal na tela
-        document.getElementById('modal-prontuario').classList.remove('hide');
-        document.querySelector('.admin-content').classList.add('no-scroll')
-
-    } catch (error) {
-        console.error('Erro:', error);
-    }
+/* ------------------------------------------------------------------ avisos e confirmação */
+function toast(mensagem, tipo = 'ok') {
+    const caixa = $('#toasts');
+    const icone = tipo === 'ok' ? 'circle-check' : tipo === 'erro' ? 'circle-alert' : 'info';
+    const el = document.createElement('div');
+    el.className = `toast toast--${tipo}`;
+    el.innerHTML = `<i data-lucide="${icone}"></i><span>${esc(mensagem)}</span>`;
+    caixa.appendChild(el);
+    icones();
+    setTimeout(() => el.remove(), tipo === 'erro' ? 6500 : 3800);
 }
 
-
-function fecharModalProntuario() {
-    document.getElementById('modal-prontuario').classList.add('hide');
-    document.querySelector('.admin-content').classList.remove('no-scroll');
-}
-
-
-document.getElementById('form-prontuario').addEventListener('submit', async (e) => {
-    e.preventDefault();
-
-    const animalId = document.getElementById('modal-animal-id').value;
-    const vacinasInput = document.getElementById('modal-vacinas').value;
-
-    const dadosProntuario = {
-        especie: document.getElementById('modal-especie').value,
-        idade: document.getElementById('modal-idade').value,
-        peso: parseFloat(document.getElementById('modal-peso').value),
-        castrado: document.getElementById('modal-castrado').value === 'true',
-        vacinado: document.getElementById('modal-vacinado').value === 'true',
-        vacinas: vacinasInput ? vacinasInput.split(',').map(v => v.trim()) : [],
-        info: document.getElementById('modal-info').value,
-        dataEntrada: document.getElementById('modal-entrada').value,
-        dataSaida: document.getElementById('modal-saida').value,
-        adotante: document.getElementById('modal-adotante').value,
-    };
-
-    try {
-        const response = await fetchAutenticado(`/animal/prontuario/${animalId}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(dadosProntuario)
-        });
-
-        if (response.ok) {
-            alert('Prontuário salvo com sucesso!');
-            fecharModalProntuario();
-            carregarAnimais(); // Chama a função que recarrega a tabela para atualizar a tela
-        } else {
-            alert('Erro ao salvar o prontuário.');
-        }
-    } catch (error) {
-        console.error('Erro:', error);
-    }
-});
-
-// Substitua a função carregarAnimais() por esta:
-async function carregarAnimais() {
-    try {
-        const response = await fetchAutenticado('/animal', {
-            method: 'GET'
-        });
-
-        if (response.ok) {
-            const animais = await response.json();
-
-            // Salvamos os animais globalmente para podermos usar na hora de imprimir o PDF
-            window.listaAnimaisGlobal = animais;
-
-            const tbody = document.querySelector('#animais .data-table tbody');
-            tbody.innerHTML = '';
-
-            animais.forEach(animal => {
-                const tr = document.createElement('tr');
-
-                const idade = animal.prontuario?.idade || '-';
-                const dataEntrada = animal.prontuario?.dataEntrada || '-';
-                const dataSaida = animal.prontuario?.dataSaida || '-';
-                const adotante = animal.prontuario?.adotante || '-';
-                const castrado = animal.prontuario?.castrado === true ? 'Sim' : animal.prontuario?.castrado === false ? 'Não' : '-';
-                const vacinas = (animal.prontuario?.vacinas && animal.prontuario.vacinas.length > 0) ? animal.prontuario.vacinas.join(', ') : '-';
-                const info = animal.prontuario?.info || '-';
-
-                const isDisponivel = animal.disponivel !== false;
-                const badgeClass = isDisponivel ? 'available' : 'unavailable';
-                const badgeText = isDisponivel ? 'Disponível' : 'Adotado/Inativo';
-                const corBadge = isDisponivel ? 'background-color: #28a745;' : 'background-color: #dc3545;';
-
-                tr.innerHTML = `
-                    <td style="cursor: pointer;" onclick="abrirModalEditaAnimal(${animal.id}, '${animal.nome}', '${animal.foto}')">
-                        <img src="${animal.foto || 'assets/imgs/default-placeholder.jpeg'}" class="table-img">
-                    </td>
-                    <td style="cursor: pointer;" onclick="abrirModalEditaAnimal(${animal.id}, '${animal.nome}', '${animal.foto}')">
-                        <strong>${animal.nome}</strong> <i class="fas fa-pencil-alt" style="font-size: 0.8em; color: gray;"></i>
-                    </td>
-                    <td>${idade}</td> 
-                    <td>${vacinas}</td>
-                    <td>${castrado}</td>
-                    <td>${dataEntrada}</td>
-                    <td>${dataSaida}</td>
-                    <td>${adotante}</td>
-                    <td>${info}</td>
-                    <td style="cursor: pointer;" onclick="alternarStatusAnimal(${animal.id}, ${isDisponivel})">
-                        <span class="status-badge ${badgeClass}" style="${corBadge}">${badgeText}</span>
-                    </td>
-                    <td>
-                        <button class="btn-icon" onclick="abrirModalFotos(${animal.id})" title="Gerir Fotos" style="background: rgba(75, 192, 232, 0.2); color: var(--cor-primaria);">
-                            <i class="fas fa-images"></i>
-                        </button>
-                    </td>
-                    <td>
-                        <button class="btn-icon" onclick="abrirModalDocumentos(${animal.id})" title="Gerir Documentos" style="background: rgba(155, 89, 182, 0.2); color: #9b59b6;">
-                            <i class="fas fa-file-pdf"></i>
-                        </button>
-                    </td>
-                    <td>
-                        <button class="btn-icon edit" onclick="abrirModalProntuario(${animal.id})" title="Editar Prontuário">
-                            <i class="fas fa-notes-medical"></i>
-                        </button>
-                    </td>
-                    <!-- NOVO BOTÃO DE IMPRIMIR PRONTUÁRIO -->
-                    <td>
-                        <button class="btn-icon" onclick="imprimirProntuario(${animal.id})" title="Imprimir PDF" style="background: rgba(46, 204, 113, 0.2); color: #2ecc71;">
-                            <i class="fas fa-print"></i>
-                        </button>
-                    </td>
-                    <td>
-                        <button class="btn-icon delete" onclick="deletar(${animal.id})"><i class="fas fa-trash"></i></button>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-    } catch (error) {
-        console.error('Erro de conexão ao carregar animais:', error);
-    }
-}
-
-function abrirModalEditaAnimal(id, nomeAtual, fotoAtual) {
-    document.getElementById('edita-animal-id').value = id;
-    document.getElementById('edita-nome').value = nomeAtual;
-
-    const preview = document.getElementById('preview-foto-atual');
-    preview.src = fotoAtual && fotoAtual !== 'null' ? fotoAtual : 'assets/imgs/default-placeholder.jpeg';
-
-    // Limpa o input de arquivo
-    document.getElementById('edita-foto').value = '';
-
-    document.getElementById('modal-edita-animal').classList.remove('hide');
-    document.querySelector('.admin-content').classList.add('no-scroll');
-}
-
-function fecharModalEditaAnimal() {
-
-    document.getElementById('modal-edita-animal').classList.add('hide');
-    document.querySelector('.admin-content').classList.remove('no-scroll');
-}
-
-function deletar(id) {
-    // Guarda o ID no input hidden do modal de exclusão
-    document.getElementById('deletar-animal-id').value = id;
-    document.getElementById('modal-deletar').classList.remove('hide');
-    document.querySelector('.admin-content').classList.add('no-scroll');
-}
-
-function abrirModalDeletarSolicitacao(id) {
-    document.getElementById('solicitacoes').value = id;
-    document.getElementById('modal-deletar-solicitacao').classList.remove('hide');
-    document.querySelector('.admin-content').classList.add('no-scroll');
-
-}
-
-async function deletarSolicitacaoConfirmado() {
-    const id = document.getElementById('solicitacoes').value;
-
-    try {
-        const response = await fetchAutenticado(`/animal/solicitacoes/${id}`, {
-            method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
-        });
-
-        if (response.ok) {
-            alert('Solicitação apagada com sucesso!');
-            fecharModalDeletarSolicitacao();
-            solicitacoes();
-        } else {
-            alert('Erro ao apagar a solicitação.');
-        }
-    } catch (error) {
-        console.error('Erro na requisição:', error);
-    }
-
-}
-
-function nDeletar() {
-    document.getElementById('modal-deletar').classList.add('hide');
-    document.querySelector('.admin-content').classList.remove('no-scroll');
-}
-
-function fecharModalDeletarSolicitacao() {
-    document.getElementById('modal-deletar-solicitacao').classList.add('hide');
-    document.querySelector('.admin-content').classList.remove('no-scroll');
-}
-
-async function deletarFv() {
-    const animalId = document.getElementById('deletar-animal-id').value;
-
-    try {
-        const response = await fetchAutenticado(`/animal/${animalId}`, {
-            method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
-        });
-
-        if (response.ok) {
-            alert('Animal apagado com sucesso!');
-            nDeletar();
-            carregarAnimais();
-        } else {
-            alert('Erro ao apagar o animal.');
-        }
-    } catch (error) {
-        console.error('Erro na requisição:', error);
-    }
-}
-
-// Lida com o envio do formulário de edição do animal
-document.getElementById('form-edita-animal').addEventListener('submit', async (e) => {
-    e.preventDefault();
-
-    const animalId = document.getElementById('edita-animal-id').value;
-    const novoNome = document.getElementById('edita-nome').value.trim();
-    const inputNovaFoto = document.getElementById('edita-foto');
-
-    let fotoFinal = document.getElementById('preview-foto-atual').src; // Mantém a antiga por padrão
-
-    // Se o utilizador escolheu uma nova foto, converte para Base64
-    if (inputNovaFoto.files && inputNovaFoto.files.length > 0) {
-        try {
-            fotoFinal = await convertFileToBase64(inputNovaFoto.files[0]);
-        } catch (err) {
-            console.error("Erro ao converter foto:", err);
-            alert("Erro ao processar a nova imagem.");
-            return;
-        }
-    }
-
-    const animalAtualizado = {
-        nome: novoNome,
-        foto: fotoFinal
-    };
-
-    try {
-        const response = await fetchAutenticado(`/animal/${animalId}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(animalAtualizado)
-        });
-
-        if (response.ok) {
-            alert('Dados do animal atualizados!');
-            fecharModalEditaAnimal();
-            carregarAnimais();
-        } else {
-            alert('Erro ao atualizar o animal.');
-        }
-    } catch (error) {
-        console.error('Erro na requisição:', error);
-    }
-});
-
-// Lida com o clique rápido na badge de Disponível/Indisponível
-async function alternarStatusAnimal(animalId, statusAtual) {
-    // Inverte o status: Se era true, fica false. Se era false, fica true.
-    const novoStatus = !statusAtual;
-
-    if (!confirm(`Deseja alterar o status deste animal para ${novoStatus ? 'Disponível' : 'Adotado/Inativo'}?`)) {
-        return;
-    }
-
-    const animalAtualizado = {
-        disponivel: novoStatus
-    };
-
-    try {
-        const response = await fetchAutenticado(`/animal/${animalId}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(animalAtualizado)
-        });
-
-        if (response.ok) {
-            carregarAnimais(); // Recarrega a tabela para mostrar a nova cor
-        } else {
-            alert('Erro ao alterar o status do animal.');
-        }
-    } catch (error) {
-        console.error('Erro na requisição:', error);
-    }
-}
-
-// ==========================================
-// GESTÃO DE FOTOS DO PRONTUÁRIO
-// ==========================================
-let animalSelecionadoMidia = null;
-let listaFotosAtual = [];
-let listaDocsAtual = [];
-
-async function abrirModalFotos(animalId) {
-    animalSelecionadoMidia = animalId;
-
-    try {
-        const response = await fetchAutenticado(`/animal/prontuario/${animalId}`, { method: 'GET' });
-
-        if (response.status === 404) {
-            alert('Por favor, crie o prontuário primeiro (clique no ícone de adição médica) antes de anexar fotos.');
-            return;
-        }
-
-        const prontuario = await response.json();
-        listaFotosAtual = prontuario.fotos || [];
-
-        renderizarFotos();
-
-        document.getElementById('modal-fotos').classList.remove('hide');
-        document.querySelector('.admin-content').classList.add('no-scroll');
-    } catch (error) {
-        console.error('Erro:', error);
-    }
-}
-
-function fecharModalFotos() {
-    document.getElementById('modal-fotos').classList.add('hide');
-    document.querySelector('.admin-content').classList.remove('no-scroll');
-    document.getElementById('input-nova-foto').value = '';
-}
-
-function renderizarFotos() {
-    const container = document.getElementById('container-fotos');
-    container.innerHTML = '';
-
-    if (listaFotosAtual.length === 0) {
-        container.innerHTML = '<p style="color: var(--cor-texto-claro); grid-column: 1 / -1;">Nenhuma foto anexada.</p>';
-        return;
-    }
-
-    listaFotosAtual.forEach((fotoBase64, index) => {
-        const div = document.createElement('div');
-        div.style.position = 'relative';
-        div.innerHTML = `
-            <img src="${fotoBase64}" style="width: 100%; height: 120px; object-fit: cover; border-radius: 8px; border: 1px solid var(--glass-border);">
-            <button onclick="removerFoto(${index})" style="position: absolute; top: 5px; right: 5px; background: rgba(231, 76, 60, 0.9); border: none; color: white; width: 25px; height: 25px; border-radius: 50%; cursor: pointer;">&times;</button>
-        `;
-        container.appendChild(div);
-    });
-}
-
-async function adicionarFoto() {
-    const input = document.getElementById('input-nova-foto');
-    if (!input.files || input.files.length === 0) {
-        alert("Selecione uma imagem primeiro.");
-        return;
-    }
-
-    try {
-        const fotoBase64 = await convertFileToBase64(input.files[0]);
-        listaFotosAtual.push(fotoBase64);
-        await salvarMidiaProntuario({ fotos: listaFotosAtual });
-
-        input.value = ''; // Limpa o input
-        renderizarFotos();
-    } catch (err) {
-        alert("Erro ao processar a imagem.");
-    }
-}
-
-async function removerFoto(index) {
-    if (!confirm("Tem a certeza que deseja eliminar esta foto?")) return;
-
-    listaFotosAtual.splice(index, 1);
-    await salvarMidiaProntuario({ fotos: listaFotosAtual });
-    renderizarFotos();
-}
-
-
-// ==========================================
-// GESTÃO DE DOCUMENTOS DO PRONTUÁRIO
-// ==========================================
-
-async function abrirModalDocumentos(animalId) {
-    animalSelecionadoMidia = animalId;
-
-    try {
-        const response = await fetchAutenticado(`/animal/prontuario/${animalId}`, { method: 'GET' });
-
-        if (response.status === 404) {
-            alert('Por favor, crie o prontuário primeiro antes de anexar documentos.');
-            return;
-        }
-
-        const prontuario = await response.json();
-        listaDocsAtual = prontuario.documentos || [];
-
-        renderizarDocumentos();
-
-        document.getElementById('modal-documentos').classList.remove('hide');
-        document.querySelector('.admin-content').classList.add('no-scroll');
-    } catch (error) {
-        console.error('Erro:', error);
-    }
-}
-
-function fecharModalDocumentos() {
-    document.getElementById('modal-documentos').classList.add('hide');
-    document.querySelector('.admin-content').classList.remove('no-scroll');
-
-    // Limpa o ficheiro
-    const inputDoc = document.getElementById('input-novo-doc-prontuario');
-    if (inputDoc) inputDoc.value = '';
-
-    // Repõe o texto do span
-    const displaySpan = document.getElementById('nome-ficheiro-selecionado-prontuario');
-    if (displaySpan) {
-        displaySpan.textContent = "Nenhum ficheiro selecionado";
-        displaySpan.style.color = "var(--cor-texto-claro)";
-    }
-}
-
-async function adicionarDocumentoProntuario() {
-    const input = document.getElementById('input-novo-doc-prontuario');
-    if (!input.files || input.files.length === 0) {
-        alert("Selecione um ficheiro primeiro.");
-        return;
-    }
-
-    try {
-        const docBase64 = await convertFileToBase64(input.files[0]);
-
-        listaDocsAtual.push(docBase64);
-        await salvarMidiaProntuario({ documentos: listaDocsAtual });
-
-        input.value = ''; // Limpa o ficheiro selecionado
-
-        // Volta o texto para o padrão
-        const displaySpan = document.getElementById('nome-ficheiro-selecionado-prontuario');
-        if (displaySpan) {
-            displaySpan.textContent = "Nenhum ficheiro selecionado";
-            displaySpan.style.color = "var(--cor-texto-claro)";
-        }
-
-        renderizarDocumentos();
-    } catch (err) {
-        console.error(err);
-        alert("Erro ao processar o ficheiro do prontuário.");
-    }
-}
-
-function renderizarDocumentos() {
-    const container = document.getElementById('container-documentos');
-    container.innerHTML = '';
-
-    if (listaDocsAtual.length === 0) {
-        container.innerHTML = '<p style="color: var(--cor-texto-claro);">Nenhum documento anexado.</p>';
-        return;
-    }
-
-    listaDocsAtual.forEach((docBase64, index) => {
-        const div = document.createElement('div');
-        div.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); border-radius: 8px;';
-
-        // Verifica se é PDF para colocar o ícone correto
-        const isPdf = docBase64.includes('application/pdf');
-        const icon = isPdf ? '<i class="fas fa-file-pdf" style="color: #e74c3c; font-size: 1.5rem;"></i>' : '<i class="fas fa-file-image" style="color: var(--cor-primaria); font-size: 1.5rem;"></i>';
-
-        div.innerHTML = `
-            <div style="display: flex; align-items: center; gap: 15px;">
-                ${icon}
-                <span style="color: var(--cor-texto);">Documento ${index + 1}</span>
-            </div>
-            <div style="display: flex; gap: 10px;">
-                <a href="${docBase64}" download="documento_${index + 1}" style="background: var(--cor-secundaria); color: white; padding: 5px 10px; border-radius: 5px; text-decoration: none; font-size: 0.85rem;"><i class="fas fa-download"></i> Baixar</a>
-                <button onclick="removerDocumento(${index})" style="background: #e74c3c; border: none; color: white; padding: 5px 10px; border-radius: 5px; cursor: pointer;"><i class="fas fa-trash"></i></button>
-            </div>
-        `;
-        container.appendChild(div);
-    });
-}
-
-async function adicionarDocumentoARCA() {
-    const input = document.getElementById('input-novo-doc');
-    if (!input.files || input.files.length === 0) {
-        alert("Selecione um ficheiro primeiro.");
-        return;
-    }
-
-    const inputNome = document.getElementById('nome-ficheiro');
-    const nomeDigitado = inputNome.value.trim();
-
-    if (!nomeDigitado) {
-        alert("Por favor, dê um nome ao documento.");
-        return;
-    }
-
-    try {
-        const docBase64 = await convertFileToBase64(input.files[0]);       // Retirei as linhas do listaDocsAtual, pois isto é um doc geral, não do prontuário
-        // A aba geral apenas guarda no banco de dados, sem estar associada a um animalSelecionadoMidia.
-
-        const novoDocumento = {
-            arquivo: docBase64,
-            nome: nomeDigitado,
+function confirmar({ titulo = 'Confirmar', texto = '', rotulo = 'Sim, apagar', perigo = true } = {}) {
+    return new Promise((resolve) => {
+        const dlg = $('#dlg-confirmar');
+        $('#confirmar-titulo').textContent = titulo;
+        $('#confirmar-texto').textContent = texto;
+        const ok = $('#confirmar-ok');
+        ok.textContent = rotulo;
+        ok.className = `btn ${perigo ? 'btn-danger' : 'btn-primary'}`;
+        const cancelar = $('#confirmar-cancelar');
+        const limpar = (resposta) => {
+            ok.onclick = cancelar.onclick = null;
+            dlg.onclose = null;
+            if (dlg.open) dlg.close();
+            resolve(resposta);
         };
-
-        const response = await fetchAutenticado(`/documentos/newDocument`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(novoDocumento)
-        });
-
-        if (!response.ok) {
-            alert('Erro ao guardar as alterações no servidor.');
-        } else {
-            // Limpa os campos após o sucesso
-            input.value = '';
-            inputNome.value = '';
-
-            const displayNomeFicheiroArca = document.getElementById('nome-ficheiro-selecionado-arca');
-            if (displayNomeFicheiroArca) {
-                displayNomeFicheiroArca.textContent = "Nenhum ficheiro selecionado";
-                displayNomeFicheiroArca.style.color = "var(--cor-texto-claro)";
-            }
-            alert("Documento salvo na aba geral.");
-            carregarDocumentosGerais();
-        }
-
-        // Se tiveres uma função carregarDocumentosGerais(), deves chamá-la aqui.
-    } catch (err) {
-        console.error(err);
-        alert("Erro ao processar o ficheiro.");
-    }
-}
-
-async function removerDocumento(index) {
-    if (!confirm("Tem a certeza que deseja eliminar este documento?")) return;
-
-    listaDocsAtual.splice(index, 1);
-    await salvarMidiaProntuario({ documentos: listaDocsAtual });
-    renderizarDocumentos();
-}
-
-// ==========================================
-// FUNÇÃO GENÉRICA DE SALVAR PARA AS MÍDIAS
-// ==========================================
-async function salvarMidiaProntuario(dadosParciais) {
-    try {
-        const response = await fetchAutenticado(`/animal/prontuario/${animalSelecionadoMidia}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(dadosParciais)
-        });
-
-        if (!response.ok) {
-            alert('Erro ao guardar as alterações no servidor.');
-        }
-    } catch (error) {
-        console.error('Erro na requisição:', error);
-    }
-}
-
-
-
-// ==========================================
-// UPLOAD DE POST COM MÚLTIPLAS FOTOS
-// ==========================================
-// Substitua APENAS a função uploadDiario() existente em admin-script.js
-async function uploadDiario() {
-    const form = document.getElementById('form-diario');
-
-    if (!form.checkValidity()) {
-        form.reportValidity();
-        return;
-    }
-
-    const descricao = document.getElementById("descricao-atividade").value.trim();
-    const data = document.getElementById("data").value.trim();
-    const fotoInput = document.getElementById("fotos");
-
-    let arrayFotos = [];
-
-    // Mutiplas imagens: converte todos os arquivos do input file em Array de Base64
-    if (fotoInput && fotoInput.files && fotoInput.files.length > 0) {
-        try {
-            const promessas = Array.from(fotoInput.files).map(file => compressImageToBase64(file, 1080, 1080, 0.7));
-            arrayFotos = await Promise.all(promessas);
-        } catch (err) {
-            console.error("Erro ao converter fotos:", err);
-            alert("Erro ao processar os arquivos de imagem.");
-            return;
-        }
-    }
-
-    const novoDiario = {
-        foto: arrayFotos, // Envia como List<String>
-        descricao: descricao,
-        data: data
-    };
-
-    try {
-        const response = await fetchAutenticado('/diario/create', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(novoDiario)
-        });
-
-        if (response.ok) {
-            document.getElementById('form-diario').reset();
-            alert('Rotina cadastrada com sucesso!');
-            carregarDiarioAdmin(); // Chama o recarregamento já existente
-        } else {
-            alert('Erro ao cadastrar rotina.');
-        }
-    } catch (error) {
-        console.error('Erro:', error);
-    }
-}
-
-// ==========================================
-// LISTAR POSTS NO PAINEL ADMIN
-// ==========================================
-// ==========================================
-// LISTAR POSTS NO PAINEL ADMIN (ATUALIZADO)
-// ==========================================
-async function carregarDiarioAdmin() {
-    try {
-        const response = await fetchAutenticado('/diario', {
-            method: 'GET'
-        });
-
-        if (response.ok) {
-            const diarios = await response.json();
-            const container = document.getElementById('lista-diario');
-            container.innerHTML = '';
-
-            if (diarios.length === 0) {
-                container.innerHTML = '<p style="color: var(--cor-texto-claro); grid-column: 1 / -1; text-align: center;">Nenhuma rotina publicada ainda.</p>';
-                return;
-            }
-
-            diarios.forEach(post => {
-                const div = document.createElement('div');
-                div.className = 'request-card';
-
-                // Trata o campo 'foto' e usa a logo.png como fallback para evitar o erro 404
-                let imgSrc = 'assets/imgs/logo.png';
-                let qtdFotos = 0;
-
-                if (Array.isArray(post.foto) && post.foto.length > 0) {
-                    imgSrc = post.foto[0];
-                    qtdFotos = post.foto.length;
-                } else if (typeof post.foto === 'string' && post.foto !== 'null') {
-                    imgSrc = post.foto;
-                    qtdFotos = 1;
-                }
-
-                div.innerHTML = `
-                    <div class="request-header" style="display: flex; justify-content: space-between; align-items: center;">
-                        <span class="status-badge available">${post.data || ''}</span>
-                        ${qtdFotos > 1 ? `<span style="background: var(--cor-primaria); color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.8rem;"><i class="fas fa-images"></i> ${qtdFotos} fotos</span>` : ''}
-                    </div>
-                    
-                    <!-- Adicionamos uma classe 'click-carrossel' e um cursor pointer na área da foto -->
-                    <div class="request-body click-carrossel" style="text-align: center; margin-top: 10px; cursor: pointer;" title="Clique para ver o carrossel">
-                        <img src="${imgSrc}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 10px; margin-bottom: 15px; border: 1px solid var(--glass-border);">
-                        <p>${post.descricao || ''}</p>
-                    </div>
-
-                    <div class="request-actions">
-                        <button class="btn-danger" style="width: 100%; background-color: #e74c3c; border: none; padding: 10px; color: white; border-radius: 8px; cursor: pointer;" onclick="abrirModalDeletarDiario(${post.id})">
-                            <i class="fas fa-trash"></i> APAGAR POST
-                        </button>
-                    </div>
-                `;
-
-                // Evento de clique aciona a abertura do modal
-                const areaClique = div.querySelector('.click-carrossel');
-                areaClique.addEventListener('click', () => {
-                    abrirModalDiario(post);
-                });
-
-                container.appendChild(div);
-            });
-        }
-    } catch (error) {
-        console.error('Erro ao carregar lista do dia-a-dia:', error);
-    }
-}
-
-// ==========================================
-// FUNÇÕES DO MODAL CARROSSEL (ADMIN)
-// ==========================================
-function abrirModalDiario(post) {
-    const modal = document.getElementById('modal-diario-carrossel');
-    const titulo = document.getElementById('titulo-modal-diario');
-    const descricao = document.getElementById('descricao-modal-diario');
-    const containerItens = document.getElementById('container-itens-modal-diario');
-
-    if (!modal || !containerItens) return;
-
-    titulo.innerText = `Rotina - ${post.data || ''}`;
-    descricao.innerText = post.descricao || '';
-
-    let fotos = Array.isArray(post.foto) && post.foto.length > 0 ? post.foto : [post.foto || 'assets/imgs/logo.png'];
-
-    containerItens.innerHTML = '';
-    fotos.forEach((fotoSrc, index) => {
-        const itemDiv = document.createElement('div');
-        itemDiv.className = `carousel-item ${index === 0 ? 'active' : ''}`;
-        itemDiv.innerHTML = `<img src="${fotoSrc}" alt="Foto ${index + 1}" style="max-height: 400px; width: 100%; object-fit: contain; border-radius: 8px;">`;
-        containerItens.appendChild(itemDiv);
+        ok.onclick = () => limpar(true);
+        cancelar.onclick = () => limpar(false);
+        dlg.onclose = () => limpar(false); // Esc ou clique fora
+        abrirDialogo(dlg);
     });
+}
 
-    if (fotos.length > 1) {
-        configurarCarrossel('carrossel-modal-diario');
-    }
-
-    modal.classList.remove('hide');
+/* ------------------------------------------------------------------ diálogos */
+function abrirDialogo(dlg) {
+    if (!dlg.open) dlg.showModal();
     document.body.classList.add('no-scroll');
 }
 
-function configurarCarrossel(idCarrossel) {
-    const carousel = document.getElementById(idCarrossel);
-    if (!carousel) return;
+function iniciarDialogos() {
+    $$('dialog.dlg').forEach((dlg) => {
+        dlg.addEventListener('close', () => {
+            if (!$$('dialog.dlg[open]').length) document.body.classList.remove('no-scroll');
+        });
+        dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+        $$('[data-close]', dlg).forEach((b) => b.addEventListener('click', () => dlg.close()));
+    });
+}
 
-    const btnPrev = carousel.querySelector('.prev');
-    const btnNext = carousel.querySelector('.next');
+/* ------------------------------------------------------------------ visualizador de fotos */
+const lightbox = { itens: [], indice: 0, titulo: '' };
 
-    // Substitui os botões para garantir que não existem múltiplos eventos acumulados
-    if (btnPrev) {
-        const newPrev = btnPrev.cloneNode(true);
-        btnPrev.replaceWith(newPrev);
-        newPrev.onclick = () => moverCarrossel(-1, idCarrossel);
-    }
-    if (btnNext) {
-        const newNext = btnNext.cloneNode(true);
-        btnNext.replaceWith(newNext);
-        newNext.onclick = () => moverCarrossel(1, idCarrossel);
+function abrirLightbox(itens, indice = 0, titulo = '') {
+    const validos = itens.filter((i) => i && i.src);
+    if (!validos.length) return;
+    Object.assign(lightbox, { itens: validos, indice, titulo });
+    mostrarFotoLightbox();
+    abrirDialogo($('#dlg-lightbox'));
+}
+
+function mostrarFotoLightbox() {
+    const { itens, indice, titulo } = lightbox;
+    const item = itens[indice];
+    $('#lb-img').src = item.src;
+    $('#lb-img').alt = item.alt || titulo || 'Foto';
+    $('#lb-titulo').textContent = titulo || '';
+    $('#lb-legenda').textContent = item.legenda || '';
+    $('#lb-contador').textContent = itens.length > 1 ? `${indice + 1} / ${itens.length}` : '';
+    $('#lb-prev').hidden = $('#lb-next').hidden = itens.length < 2;
+}
+
+function moverLightbox(passo) {
+    const total = lightbox.itens.length;
+    if (total < 2) return;
+    lightbox.indice = (lightbox.indice + passo + total) % total;
+    mostrarFotoLightbox();
+}
+
+function iniciarLightbox() {
+    const dlg = $('#dlg-lightbox');
+    $('#lb-fechar').addEventListener('click', () => dlg.close());
+    $('#lb-prev').addEventListener('click', () => moverLightbox(-1));
+    $('#lb-next').addEventListener('click', () => moverLightbox(1));
+    dlg.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') moverLightbox(-1);
+        if (e.key === 'ArrowRight') moverLightbox(1);
+    });
+    dlg.addEventListener('close', () => $('#lb-img').removeAttribute('src'));
+}
+
+/* ------------------------------------------------------------------ sessão e API */
+function tokenExpirado(token) {
+    try {
+        const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+        return payload.exp ? payload.exp * 1000 <= Date.now() : false;
+    } catch (e) {
+        return true;
     }
 }
 
-function moverCarrossel(direcao, idCarrossel) {
-    const items = document.querySelectorAll(`#${idCarrossel} .carousel-item`);
-    if (items.length === 0) return;
-
-    let indexAtivo = Array.from(items).findIndex(item => item.classList.contains('active'));
-    if (indexAtivo === -1) indexAtivo = 0;
-
-    items[indexAtivo].classList.remove('active');
-
-    let novoIndex = indexAtivo + direcao;
-    if (novoIndex < 0) novoIndex = items.length - 1;
-    if (novoIndex >= items.length) novoIndex = 0;
-
-    items[novoIndex].classList.add('active');
+let sessaoEncerrando = false;
+function encerrarSessao(aviso) {
+    if (sessaoEncerrando) return;
+    sessaoEncerrando = true;
+    if (aviso) toast(aviso, 'erro');
+    CHAVES_SESSAO.forEach((k) => localStorage.removeItem(k));
+    setTimeout(() => window.location.replace('index.html'), aviso ? 1500 : 0);
 }
 
+function sairDoSistema() {
+    encerrarSessao();
+}
 
-// ==========================================
-// APAGAR DOCUMENTO GERAL DA ONG
-// ==========================================
-async function apagarDocumentoGeral(idDocumento) {
-    if (!confirm("Tem certeza que deseja eliminar este documento? Esta ação não pode ser desfeita.")) {
+async function fetchAutenticado(endpoint, opcoes = {}) {
+    const token = localStorage.getItem('jwt_token');
+    const headers = Object.assign({}, opcoes.headers);
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (opcoes.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    const resposta = await fetch(`${API_URL}${endpoint}`, Object.assign({}, opcoes, { headers }));
+    // 401 = token vencido/inválido. (403 = logado sem permissão: NÃO desloga, só avisa.)
+    if (resposta.status === 401) encerrarSessao('Sua sessão expirou. Entre novamente.');
+    return resposta;
+}
+
+const enviarJson = (endpoint, metodo, corpo) =>
+    fetchAutenticado(endpoint, { method: metodo, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
+
+async function falhou(resposta, padrao) {
+    if (resposta.status === 401) return; // o aviso de sessão já foi mostrado
+    let msg = padrao;
+    if (resposta.status === 403) msg = 'Você não tem permissão para esta ação. (código 403)';
+    else {
+        try {
+            const dados = await resposta.clone().json();
+            if (dados && dados.erro) msg = dados.erro;
+        } catch (e) { /* corpo sem JSON */ }
+        if (msg === padrao) msg = `${padrao} (código ${resposta.status})`; // ajuda a achar a causa quando o servidor erra
+    }
+    toast(msg, 'erro');
+}
+
+function erroDeRede(erro) {
+    console.error(erro);
+    toast('Sem conexão com o servidor. Tente de novo.', 'erro');
+}
+
+// Executa uma ação com o botão travado ("Salvando...") e mostra falhas inesperadas
+async function comBotao(botao, rotulo, acao) {
+    if (!botao || botao.disabled) return;
+    const original = botao.innerHTML;
+    botao.disabled = true;
+    botao.textContent = rotulo;
+    try {
+        await acao();
+    } catch (erro) {
+        erroDeRede(erro);
+    } finally {
+        botao.disabled = false;
+        botao.innerHTML = original;
+        icones();
+    }
+}
+
+function esqueleto(container, qtd = 3) {
+    container.innerHTML = Array.from({ length: qtd }, () => '<div class="skeleton"></div>').join('');
+}
+
+function vazio(titulo, texto) {
+    return `<div class="empty"><strong>${esc(titulo)}</strong>${esc(texto)}</div>`;
+}
+
+/* ------------------------------------------------------------------ navegação */
+const TITULOS = {
+    dashboard: 'Início', solicitacoes: 'Solicitações', animais: 'Animais e prontuários', 'dia-a-dia': 'Dia-a-Dia',
+    doacoes: 'Financeiro', estrelinhas: 'Estrelinhas', documentos: 'Documentos'
+};
+
+const CARREGADORES = {
+    dashboard: () => carregarResumo(),
+    solicitacoes: () => carregarSolicitacoes(),
+    animais: () => carregarAnimais(),
+    'dia-a-dia': () => carregarDiarioAdmin(),
+    doacoes: () => carregarFinanceiro(),
+    estrelinhas: () => carregarEstrelinhas(),
+    documentos: () => carregarDocumentosGerais()
+};
+
+function mostrarSecao(id, { carregar = true } = {}) {
+    if (!TITULOS[id]) id = 'dashboard';
+    $$('.admin-section').forEach((s) => { s.hidden = s.id !== id; s.classList.toggle('active', s.id === id); });
+    $$('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.target === id));
+    $('#titulo-secao').textContent = TITULOS[id];
+    document.title = `${TITULOS[id]} | Painel Arca de Noé`;
+    if (location.hash !== `#${id}`) history.replaceState(null, '', `#${id}`);
+    fecharMenu();
+    window.scrollTo({ top: 0 });
+    if (carregar && CARREGADORES[id]) CARREGADORES[id]();
+}
+
+function abrirMenu() {
+    $('#sidebar').classList.add('open');
+    $('#sidebar-backdrop').classList.add('open');
+    $('#btn-menu').setAttribute('aria-expanded', 'true');
+}
+function fecharMenu() {
+    $('#sidebar').classList.remove('open');
+    $('#sidebar-backdrop').classList.remove('open');
+    $('#btn-menu').setAttribute('aria-expanded', 'false');
+}
+
+function iniciarNavegacao() {
+    $$('.nav-btn').forEach((b) => b.addEventListener('click', () => mostrarSecao(b.dataset.target)));
+    $$('[data-goto]').forEach((b) => b.addEventListener('click', () => mostrarSecao(b.dataset.goto)));
+    $('#btn-menu').addEventListener('click', abrirMenu);
+    $('#btn-fechar-menu').addEventListener('click', fecharMenu);
+    $('#sidebar-backdrop').addEventListener('click', fecharMenu);
+    $('#btn-sair').addEventListener('click', sairDoSistema);
+    window.addEventListener('hashchange', () => mostrarSecao(location.hash.slice(1)));
+}
+
+/* ------------------------------------------------------------------ início (resumo) */
+async function carregarResumo() {
+    await Promise.allSettled([carregarSolicitacoes({ silencioso: true }), carregarAnimais({ silencioso: true }),
+        carregarFinanceiro({ silencioso: true }), carregarDiarioAdmin({ silencioso: true })]);
+    atualizarResumo();
+}
+
+function atualizarResumo() {
+    const mes = mesAtualISO();
+    const doMes = estado.lancamentos.filter((l) => String(l.data || '').startsWith(mes));
+    const saldo = doMes.reduce((t, l) => t + (l.tipo === 'ENTRADA' ? 1 : -1) * (Number(l.valor) || 0), 0);
+    $('#stat-solicitacoes').textContent = estado.solicitacoes.length;
+    $('#stat-animais').textContent = estado.animais.filter((a) => a.disponivel !== false).length;
+    $('#stat-saldo').textContent = moeda(saldo);
+    $('#stat-posts').textContent = estado.diario.length;
+}
+
+/* ------------------------------------------------------------------ animais */
+async function carregarAnimais({ silencioso = false } = {}) {
+    const lista = $('#lista-animais');
+    if (!silencioso) esqueleto(lista);
+    try {
+        let resposta = await fetchAutenticado('/animal/admin');
+        // Servidor ainda na versão antiga (sem /animal/admin): ele devolvia a lista completa em /animal
+        if ([403, 404, 405].includes(resposta.status)) resposta = await fetchAutenticado('/animal');
+        if (!resposta.ok) { await falhou(resposta, 'Não foi possível carregar os animais.'); return; }
+        estado.animais = await resposta.json();
+        renderAnimais();
+    } catch (erro) {
+        erroDeRede(erro);
+    }
+}
+
+function renderAnimais() {
+    const lista = $('#lista-animais');
+    const busca = $('#pesquisa-animal').value.trim().toLowerCase();
+    const situacao = $('#filtro-status-animal').value;
+    const itens = estado.animais.filter((a) => {
+        const disponivel = a.disponivel !== false;
+        if (situacao === 'disponivel' && !disponivel) return false;
+        if (situacao === 'indisponivel' && disponivel) return false;
+        return !busca || String(a.nome || '').toLowerCase().includes(busca);
+    });
+
+    if (!itens.length) {
+        lista.innerHTML = vazio(estado.animais.length ? 'Nenhum animal encontrado' : 'Nenhum animal cadastrado',
+            estado.animais.length ? 'Tente outra busca ou outro filtro.' : 'Clique em "Novo animal" para cadastrar o primeiro.');
         return;
     }
 
+    lista.innerHTML = itens.map((a) => {
+        const p = a.prontuario || {};
+        const disponivel = a.disponivel !== false;
+        const vacinas = Array.isArray(p.vacinas) && p.vacinas.length ? p.vacinas.join(', ') : '';
+        const chips = [
+            p.especie ? `<span class="chip"><i data-lucide="dog"></i>${esc(p.especie)}</span>` : '',
+            p.idade ? `<span class="chip"><i data-lucide="cake-slice"></i>${esc(p.idade)}</span>` : '',
+            p.castrado === true ? '<span class="chip"><i data-lucide="check"></i>Castrado</span>' : '',
+            vacinas ? `<span class="chip"><i data-lucide="syringe"></i>${esc(vacinas)}</span>` : '',
+            p.dataEntrada ? `<span class="chip"><i data-lucide="calendar"></i>Entrada ${esc(dataBR(p.dataEntrada))}</span>` : '',
+            p.dataSaida ? `<span class="chip"><i data-lucide="calendar-check"></i>Saída ${esc(dataBR(p.dataSaida))}</span>` : ''
+        ].join('');
+        const nFotos = Array.isArray(p.fotos) ? p.fotos.length : 0;
+        const nDocs = Array.isArray(p.documentos) ? p.documentos.length : 0;
+        return `
+        <article class="item" data-id="${esc(a.id)}">
+            <button type="button" class="item-photo" data-act="editar" aria-label="Editar ${esc(a.nome)}">
+                <img src="${esc(imgSegura(a.foto))}" alt="Foto de ${esc(a.nome)}" loading="lazy" decoding="async">
+            </button>
+            <div class="item-body">
+                <div class="request-head">
+                    <h3>${esc(a.nome)}</h3>
+                    <button type="button" class="status ${disponivel ? 'status--ok' : 'status--off'}" data-act="status" title="Clique para alterar a situação">${disponivel ? 'Disponível' : 'Adotado / inativo'}</button>
+                </div>
+                ${chips ? `<div class="chips">${chips}</div>` : ''}
+                ${p.adotante ? `<p class="item-text"><strong>Adotante:</strong> ${esc(p.adotante)}</p>` : ''}
+                ${p.info ? `<p class="item-text">${esc(p.info)}</p>` : ''}
+            </div>
+            <div class="item-actions">
+                <button type="button" class="icon-btn" data-act="editar" title="Editar nome e foto" aria-label="Editar nome e foto"><i data-lucide="pencil"></i></button>
+                <button type="button" class="icon-btn icon-btn--green" data-act="prontuario" title="Prontuário" aria-label="Prontuário"><i data-lucide="stethoscope"></i></button>
+                <button type="button" class="icon-btn" data-act="fotos" title="Fotos (${nFotos})" aria-label="Fotos"><i data-lucide="images"></i></button>
+                <button type="button" class="icon-btn icon-btn--violet" data-act="docs" title="Documentos (${nDocs})" aria-label="Documentos"><i data-lucide="file-text"></i></button>
+                <button type="button" class="icon-btn icon-btn--amber" data-act="imprimir" title="Imprimir prontuário" aria-label="Imprimir prontuário"><i data-lucide="printer"></i></button>
+                <button type="button" class="icon-btn icon-btn--danger" data-act="excluir" title="Excluir" aria-label="Excluir"><i data-lucide="trash-2"></i></button>
+            </div>
+        </article>`;
+    }).join('');
+    icones();
+}
+
+function animalDoCartao(el) {
+    const id = el.closest('[data-id]')?.dataset.id;
+    return estado.animais.find((a) => String(a.id) === id);
+}
+
+function iniciarAnimais() {
+    $('#pesquisa-animal').addEventListener('input', renderAnimais);
+    $('#filtro-status-animal').addEventListener('change', renderAnimais);
+    $('#btnAddAnimal').addEventListener('click', () => abrirModalAnimal(null));
+
+    $('#lista-animais').addEventListener('click', (e) => {
+        const alvo = e.target.closest('[data-act]');
+        if (!alvo) return;
+        const animal = animalDoCartao(alvo);
+        if (!animal) return;
+        ({
+            editar: () => abrirModalAnimal(animal),
+            status: () => alternarStatusAnimal(animal),
+            prontuario: () => abrirModalProntuario(animal),
+            fotos: () => abrirModalFotos(animal),
+            docs: () => abrirModalDocumentos(animal),
+            imprimir: () => imprimirProntuario(animal),
+            excluir: () => excluirAnimal(animal)
+        })[alvo.dataset.act]?.();
+    });
+
+    $('#form-registro-animal').addEventListener('submit', salvarAnimal);
+    $('#edita-foto').addEventListener('change', (e) => {
+        const arquivo = e.target.files[0];
+        if (arquivo) $('#preview-foto-atual').src = URL.createObjectURL(arquivo);
+    });
+    $('#form-prontuario').addEventListener('submit', salvarProntuario);
+    $('#btn-add-foto').addEventListener('click', adicionarFoto);
+    $('#btn-add-doc').addEventListener('click', adicionarDocumentoProntuario);
+    $('#container-fotos').addEventListener('click', (e) => {
+        const rm = e.target.closest('[data-rm]');
+        if (rm) return removerFoto(Number(rm.dataset.rm));
+        const img = e.target.closest('[data-ver]');
+        if (img) abrirLightbox(midia.fotos.map((src) => ({ src })), Number(img.dataset.ver), 'Fotos do prontuário');
+    });
+    $('#container-documentos').addEventListener('click', (e) => {
+        const rm = e.target.closest('[data-rm]');
+        if (rm) removerDocumento(Number(rm.dataset.rm));
+    });
+}
+
+function abrirModalAnimal(animal) {
+    $('#edita-animal-id').value = animal ? animal.id : '';
+    $('#dlg-animal-titulo').textContent = animal ? 'Editar animal' : 'Novo animal';
+    $('#edita-nome').value = animal ? animal.nome : '';
+    $('#edita-foto').value = '';
+    $('#foto-opcional').textContent = animal ? '(deixe em branco para manter a atual)' : '(opcional)';
+    $('#preview-foto-atual').src = animal ? imgSegura(animal.foto) : PLACEHOLDER;
+    abrirDialogo($('#dlg-animal'));
+    setTimeout(() => $('#edita-nome').focus(), 60);
+}
+
+async function salvarAnimal(e) {
+    e.preventDefault();
+    const id = $('#edita-animal-id').value;
+    const nome = $('#edita-nome').value.trim().toUpperCase(); // o cadastro da Arca é em maiúsculas
+    if (!nome) { toast('Informe o nome do animal.', 'erro'); return; }
+
+    await comBotao($('#btn-salvar-animal'), 'Salvando...', async () => {
+        const dados = { nome };
+        const arquivo = $('#edita-foto').files[0];
+        // A foto só é enviada quando uma nova foi escolhida (antes o endereço do placeholder era gravado como foto)
+        if (arquivo) dados.foto = await comprimirImagem(arquivo, 1080, 0.8);
+        if (!id) dados.disponivel = true;
+
+        const resposta = await enviarJson(id ? `/animal/${id}` : '/animal/create', id ? 'PUT' : 'POST', dados);
+        if (!resposta.ok) { await falhou(resposta, 'Não foi possível salvar o animal.'); return; }
+        $('#dlg-animal').close();
+        toast(id ? 'Animal atualizado.' : 'Animal cadastrado.');
+        carregarAnimais({ silencioso: true });
+    });
+}
+
+async function alternarStatusAnimal(animal) {
+    const novo = animal.disponivel === false; // se estava indisponível, passa a disponível
+    const ok = await confirmar({
+        titulo: 'Alterar situação',
+        texto: `Marcar ${animal.nome} como ${novo ? 'disponível para adoção' : 'adotado / inativo'}? ${novo ? 'O animal volta a aparecer no site.' : 'O animal deixa de aparecer no site.'}`,
+        rotulo: 'Confirmar', perigo: false
+    });
+    if (!ok) return;
     try {
-        // Envia a requisição DELETE para a rota que criaste no teu backend Java
-        const response = await fetchAutenticado(`/documentos/${idDocumento}`, {
-            method: 'DELETE'
+        const resposta = await enviarJson(`/animal/${animal.id}`, 'PUT', { disponivel: novo });
+        if (!resposta.ok) { await falhou(resposta, 'Não foi possível alterar a situação.'); return; }
+        toast('Situação atualizada.');
+        carregarAnimais({ silencioso: true });
+    } catch (erro) { erroDeRede(erro); }
+}
+
+async function excluirAnimal(animal) {
+    const ok = await confirmar({
+        titulo: 'Excluir animal',
+        texto: `Apagar ${animal.nome}, o prontuário e as solicitações ligadas a ele? Esta ação não pode ser desfeita.`
+    });
+    if (!ok) return;
+    try {
+        const resposta = await fetchAutenticado(`/animal/${animal.id}`, { method: 'DELETE' });
+        if (!resposta.ok) { await falhou(resposta, 'Não foi possível excluir o animal.'); return; }
+        toast('Animal excluído.');
+        carregarAnimais({ silencioso: true });
+        carregarSolicitacoes({ silencioso: true });
+    } catch (erro) { erroDeRede(erro); }
+}
+
+/* ---- prontuário */
+async function abrirModalProntuario(animal) {
+    try {
+        const resposta = await fetchAutenticado(`/animal/prontuario/${animal.id}`);
+        const form = $('#form-prontuario');
+        form.reset();
+        $('#modal-animal-id').value = animal.id;
+        $('#dlg-prontuario-titulo').textContent = `Prontuário — ${animal.nome}`;
+
+        if (resposta.ok) {
+            const p = await resposta.json();
+            $('#modal-especie').value = p.especie || '';
+            $('#modal-idade').value = p.idade || '';
+            $('#modal-peso').value = p.peso ?? '';
+            $('#modal-castrado').value = p.castrado == null ? '' : String(p.castrado);
+            $('#modal-vacinado').value = p.vacinado == null ? '' : String(p.vacinado);
+            $('#modal-vacinas').value = Array.isArray(p.vacinas) ? p.vacinas.join(', ') : '';
+            $('#modal-entrada').value = p.dataEntrada || '';
+            $('#modal-saida').value = p.dataSaida || '';
+            $('#modal-adotante').value = p.adotante || '';
+            $('#modal-info').value = p.info || '';
+        } else if (resposta.status !== 404) { // 404 = ainda não tem prontuário: formulário em branco
+            await falhou(resposta, 'Não foi possível abrir o prontuário.');
+            return;
+        }
+        abrirDialogo($('#dlg-prontuario'));
+    } catch (erro) { erroDeRede(erro); }
+}
+
+async function salvarProntuario(e) {
+    e.preventDefault();
+    const id = $('#modal-animal-id').value;
+    const triestado = (v) => (v === '' ? null : v === 'true'); // "Não informado" não sobrescreve o valor salvo
+    const peso = parseFloat($('#modal-peso').value);
+    const dados = {
+        especie: $('#modal-especie').value.trim(),
+        idade: $('#modal-idade').value.trim(),
+        peso: Number.isFinite(peso) ? peso : null,
+        castrado: triestado($('#modal-castrado').value),
+        vacinado: triestado($('#modal-vacinado').value),
+        vacinas: $('#modal-vacinas').value.split(',').map((v) => v.trim()).filter(Boolean),
+        info: $('#modal-info').value.trim(),
+        dataEntrada: $('#modal-entrada').value,
+        dataSaida: $('#modal-saida').value,
+        adotante: $('#modal-adotante').value.trim()
+    };
+    await comBotao($('#btn-salvar-prontuario'), 'Salvando...', async () => {
+        const resposta = await enviarJson(`/animal/prontuario/${id}`, 'PUT', dados);
+        if (!resposta.ok) { await falhou(resposta, 'Não foi possível salvar o prontuário.'); return; }
+        $('#dlg-prontuario').close();
+        toast('Prontuário salvo.');
+        carregarAnimais({ silencioso: true });
+    });
+}
+
+/* ---- fotos e documentos do prontuário */
+const midia = { animal: null, fotos: [], docs: [] };
+
+async function carregarMidia(animal) {
+    midia.animal = animal;
+    const resposta = await fetchAutenticado(`/animal/prontuario/${animal.id}`);
+    if (resposta.ok) {
+        const p = await resposta.json();
+        midia.fotos = Array.isArray(p.fotos) ? p.fotos : [];
+        midia.docs = Array.isArray(p.documentos) ? p.documentos : [];
+        return true;
+    }
+    if (resposta.status === 404) { midia.fotos = []; midia.docs = []; return true; } // o prontuário é criado ao anexar
+    await falhou(resposta, 'Não foi possível carregar os anexos.');
+    return false;
+}
+
+async function salvarMidia(parcial) {
+    const resposta = await enviarJson(`/animal/prontuario/${midia.animal.id}`, 'PUT', parcial);
+    if (!resposta.ok) { await falhou(resposta, 'Não foi possível salvar as alterações.'); return false; }
+    carregarAnimais({ silencioso: true });
+    return true;
+}
+
+async function abrirModalFotos(animal) {
+    try {
+        if (!(await carregarMidia(animal))) return;
+        $('#dlg-fotos-titulo').textContent = `Fotos — ${animal.nome}`;
+        $('#input-nova-foto').value = '';
+        renderizarFotos();
+        abrirDialogo($('#dlg-fotos'));
+    } catch (erro) { erroDeRede(erro); }
+}
+
+function renderizarFotos() {
+    const grade = $('#container-fotos');
+    if (!midia.fotos.length) { grade.innerHTML = '<p class="empty">Nenhuma foto anexada.</p>'; return; }
+    grade.innerHTML = midia.fotos.map((src, i) => `
+        <div class="photo-cell">
+            <img src="${esc(imgSegura(src))}" alt="Foto ${i + 1}" data-ver="${i}" loading="lazy">
+            <button type="button" class="x" data-rm="${i}" aria-label="Remover foto ${i + 1}"><i data-lucide="x"></i></button>
+        </div>`).join('');
+    icones();
+}
+
+async function adicionarFoto() {
+    const arquivo = $('#input-nova-foto').files[0];
+    if (!arquivo) { toast('Selecione uma imagem primeiro.', 'erro'); return; }
+    await comBotao($('#btn-add-foto'), 'Enviando...', async () => {
+        const nova = await comprimirImagem(arquivo, 1280, 0.8);
+        const lista = [...midia.fotos, nova];
+        if (await salvarMidia({ fotos: lista })) {
+            midia.fotos = lista;
+            $('#input-nova-foto').value = '';
+            renderizarFotos();
+            toast('Foto adicionada.');
+        }
+    });
+}
+
+async function removerFoto(indice) {
+    if (!(await confirmar({ titulo: 'Remover foto', texto: 'Remover esta foto do prontuário?', rotulo: 'Remover' }))) return;
+    const lista = midia.fotos.filter((_, i) => i !== indice);
+    try {
+        if (await salvarMidia({ fotos: lista })) { midia.fotos = lista; renderizarFotos(); toast('Foto removida.'); }
+    } catch (erro) { erroDeRede(erro); }
+}
+
+async function abrirModalDocumentos(animal) {
+    try {
+        if (!(await carregarMidia(animal))) return;
+        $('#dlg-docs-titulo').textContent = `Documentos — ${animal.nome}`;
+        $('#input-novo-doc-prontuario').value = '';
+        renderizarDocumentos();
+        abrirDialogo($('#dlg-documentos'));
+    } catch (erro) { erroDeRede(erro); }
+}
+
+function linhaArquivo({ nome, href, arquivo, onRemoverAttr }) {
+    const pdf = ehPdf(arquivo);
+    return `
+    <div class="list-row">
+        <div class="meta">
+            <span class="file-ico ${pdf ? 'file-ico--pdf' : 'file-ico--img'}"><i data-lucide="${pdf ? 'file-text' : 'image'}"></i></span>
+            <span>${esc(nome)}</span>
+        </div>
+        <div class="acoes">
+            <a class="icon-btn" href="${esc(href)}" download="${esc(nome)}.${extensaoDe(arquivo)}" title="Baixar" aria-label="Baixar ${esc(nome)}"><i data-lucide="download"></i></a>
+            <button type="button" class="icon-btn icon-btn--danger" ${onRemoverAttr} title="Excluir" aria-label="Excluir ${esc(nome)}"><i data-lucide="trash-2"></i></button>
+        </div>
+    </div>`;
+}
+
+function renderizarDocumentos() {
+    const c = $('#container-documentos');
+    const validos = midia.docs.map((d, i) => ({ d, i })).filter(({ d }) => ehDataUrl(d));
+    if (!validos.length) { c.innerHTML = '<p class="empty">Nenhum documento anexado.</p>'; return; }
+    c.innerHTML = validos.map(({ d, i }) => linhaArquivo({ nome: `Documento ${i + 1}`, href: d, arquivo: d, onRemoverAttr: `data-rm="${i}"` })).join('');
+    icones();
+}
+
+async function adicionarDocumentoProntuario() {
+    const arquivo = $('#input-novo-doc-prontuario').files[0];
+    if (!arquivo) { toast('Selecione um arquivo primeiro.', 'erro'); return; }
+    await comBotao($('#btn-add-doc'), 'Enviando...', async () => {
+        const doc = await lerArquivo(arquivo);
+        const lista = [...midia.docs, doc];
+        if (await salvarMidia({ documentos: lista })) {
+            midia.docs = lista;
+            $('#input-novo-doc-prontuario').value = '';
+            renderizarDocumentos();
+            toast('Documento anexado.');
+        }
+    });
+}
+
+async function removerDocumento(indice) {
+    if (!(await confirmar({ titulo: 'Excluir documento', texto: 'Excluir este documento do prontuário?' }))) return;
+    const lista = midia.docs.filter((_, i) => i !== indice);
+    try {
+        if (await salvarMidia({ documentos: lista })) { midia.docs = lista; renderizarDocumentos(); toast('Documento excluído.'); }
+    } catch (erro) { erroDeRede(erro); }
+}
+
+/* ---- impressão do prontuário */
+function imprimirProntuario(animal) {
+    const p = animal.prontuario || {};
+    const foto = imgSegura(animal.foto);
+    const fotoHtml = foto !== PLACEHOLDER
+        ? `<img src="${esc(foto)}" alt="Foto do animal" class="animal-foto">`
+        : '<div class="sem-foto">Sem foto registrada</div>';
+    const vacinas = Array.isArray(p.vacinas) && p.vacinas.length ? p.vacinas.join(', ') : 'Nenhuma registrada';
+    const docs = (Array.isArray(p.documentos) ? p.documentos : []).filter(ehDataUrl);
+
+    let anexos = '';
+    if (docs.length) {
+        anexos += '<div class="page-break"></div><div class="header"><h2>DOCUMENTOS ANEXADOS</h2></div>';
+        docs.forEach((d, i) => {
+            anexos += ehPdf(d)
+                ? `<div class="anexo-pdf"><p><strong>Anexo ${i + 1} — arquivo PDF</strong></p><p><em>O navegador não imprime PDFs por esta tela. Baixe o arquivo na aba "Documentos" do animal.</em></p></div>`
+                : `<div class="anexo-img"><p><strong>Anexo ${i + 1}</strong></p><img src="${esc(d)}" alt="Anexo ${i + 1}"></div>`;
         });
-
-        if (response.ok) {
-            alert("Documento eliminado com sucesso.");
-            // Após apagar, recarregamos a lista para atualizar a página
-            carregarDocumentosGerais();
-        } else {
-            alert("Erro ao tentar eliminar o documento no servidor.");
-        }
-    } catch (error) {
-        console.error("Erro na requisição de exclusão:", error);
-        alert("Ocorreu um erro ao comunicar com o servidor.");
     }
+
+    const janela = window.open('', '_blank', 'width=800,height=800');
+    if (!janela) { toast('Seu navegador bloqueou a janela de impressão. Permita pop-ups para este site.', 'erro'); return; }
+    const dado = (rotulo, valor, cheio = false) =>
+        `<div class="info-group${cheio ? ' full' : ''}"><div class="label">${rotulo}</div><div class="value">${valor}</div></div>`;
+
+    janela.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Prontuário - ${esc(animal.nome)}</title>
+    <style>
+      body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;padding:30px;color:#333;line-height:1.6}
+      .header{text-align:center;border-bottom:2px solid #2c3e50;padding-bottom:15px;margin-bottom:30px}
+      .header h1{margin:0;color:#2c3e50;text-transform:uppercase;font-size:26px}.header h2{margin:0;color:#2c3e50;font-size:20px}
+      .header p{margin:5px 0 0;font-size:16px;color:#7f8c8d}
+      .content{display:flex;gap:30px;align-items:flex-start}.foto-column{flex:0 0 250px;text-align:center}
+      .animal-foto{max-width:100%;max-height:300px;border-radius:12px;border:2px solid #ecf0f1;object-fit:cover}
+      .sem-foto{width:250px;height:250px;background:#ecf0f1;display:flex;align-items:center;justify-content:center;border-radius:12px;color:#95a5a6}
+      .info-column{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:15px}
+      .info-group{background:#f9f9f9;padding:10px 15px;border-radius:8px;border:1px solid #eee}.info-group.full{grid-column:1/-1}
+      .label{font-size:11px;text-transform:uppercase;color:#7f8c8d;font-weight:bold;letter-spacing:.5px}
+      .value{font-size:15px;color:#2c3e50;margin-top:4px;font-weight:500}
+      .page-break{page-break-before:always;margin-top:50px}.anexo-img{margin-bottom:40px;text-align:center;page-break-inside:avoid}
+      .anexo-img img{max-width:100%;max-height:900px;border:1px solid #bdc3c7;border-radius:8px}
+      .anexo-pdf{background:#fdfae3;padding:15px;border:1px solid #f1c40f;border-radius:8px;text-align:center;margin-bottom:20px;color:#8a6d3b}
+      .footer{margin-top:50px;text-align:center;font-size:12px;color:#95a5a6;border-top:1px solid #eee;padding-top:20px}
+      @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+    </style></head><body>
+    <div class="header"><h1>ARCA DE NOÉ</h1><p>Prontuário Médico Veterinário</p></div>
+    <div class="content"><div class="foto-column">${fotoHtml}</div><div class="info-column">
+      ${dado('Nome do animal', esc(animal.nome), true)}
+      ${dado('Espécie', esc(p.especie || 'Não informada'))}
+      ${dado('Idade estimada', esc(p.idade || 'Não informada'))}
+      ${dado('Peso', p.peso ? esc(p.peso) + ' kg' : 'Não informado')}
+      ${dado('Status reprodutivo', p.castrado === true ? 'Castrado' : p.castrado === false ? 'Não castrado' : 'Não informado')}
+      ${dado('Data de entrada', p.dataEntrada ? esc(dataBR(p.dataEntrada)) : 'Não informada')}
+      ${dado('Data de saída', p.dataSaida ? esc(dataBR(p.dataSaida)) : '-')}
+      ${dado('Histórico de vacinas', esc(vacinas), true)}
+      ${dado('Informações adicionais / histórico clínico', p.info ? esc(p.info).replace(/\n/g, '<br>') : 'Nenhuma observação.', true)}
+      ${dado('Dados do adotante (se aplicável)', esc(p.adotante || 'Sem registro de adotante.'), true)}
+    </div></div>
+    ${anexos}
+    <div class="footer"><p>Documento gerado em ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')} — Sistema de Gestão Arca de Noé</p></div>
+    </body></html>`);
+    janela.document.close();
+    // Espera as imagens anexadas carregarem antes de abrir a impressão
+    setTimeout(() => { janela.focus(); janela.print(); }, 1000);
 }
 
-
-
-function abrirModalDeletarDiario(id) {
-    document.getElementById('deletar-diario-id').value = id;
-    document.getElementById('modal-deletar-diario').classList.remove('hide');
-    document.querySelector('.admin-content').classList.add('no-scroll');
-}
-
-function fecharModalDeletarDiario() {
-    document.getElementById('modal-deletar-diario').classList.add('hide');
-    document.querySelector('.admin-content').classList.remove('no-scroll');
-}
-
-async function deletarDiarioConfirmado() {
-    const id = document.getElementById('deletar-diario-id').value;
-
+/* ------------------------------------------------------------------ dia-a-dia */
+async function carregarDiarioAdmin({ silencioso = false } = {}) {
+    const lista = $('#lista-diario');
+    if (!silencioso) esqueleto(lista);
     try {
-        const response = await fetchAutenticado(`/diario/${id}`, {
-            method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
+        const resposta = await fetchAutenticado('/diario');
+        if (!resposta.ok) { await falhou(resposta, 'Não foi possível carregar o Dia-a-Dia.'); return; }
+        estado.diario = (await resposta.json()).slice().sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+        renderDiario();
+    } catch (erro) { erroDeRede(erro); }
+}
+
+function fotosDoPost(post) {
+    if (Array.isArray(post.foto)) return post.foto.map(imgSegura).filter((f) => f !== PLACEHOLDER);
+    if (typeof post.foto === 'string') { const f = imgSegura(post.foto); return f === PLACEHOLDER ? [] : [f]; }
+    return [];
+}
+
+function renderDiario() {
+    const lista = $('#lista-diario');
+    if (!estado.diario.length) { lista.innerHTML = vazio('Nenhuma publicação ainda', 'Use o formulário acima para publicar a primeira rotina.'); return; }
+    lista.innerHTML = estado.diario.map((post) => {
+        const fotos = fotosDoPost(post);
+        return `
+        <article class="item" data-id="${esc(post.id)}">
+            <button type="button" class="item-photo" data-act="ver" aria-label="Ver fotos da publicação">
+                <img src="${esc(fotos[0] || PLACEHOLDER)}" alt="Capa da publicação" loading="lazy" decoding="async">
+                ${fotos.length > 1 ? `<span class="item-tag"><i data-lucide="images"></i>${fotos.length} fotos</span>` : ''}
+            </button>
+            <div class="item-body">
+                ${post.data ? `<span class="status status--info" style="align-self:flex-start">${esc(dataBR(post.data))}</span>` : ''}
+                <p class="item-text">${esc(post.descricao || '')}</p>
+            </div>
+            <div class="item-actions">
+                <button type="button" class="btn btn-ghost btn-sm grow" data-act="ver"><i data-lucide="eye"></i> Ver fotos</button>
+                <button type="button" class="icon-btn icon-btn--danger" data-act="excluir" title="Apagar publicação" aria-label="Apagar publicação"><i data-lucide="trash-2"></i></button>
+            </div>
+        </article>`;
+    }).join('');
+    icones();
+}
+
+function iniciarDiario() {
+    $('#data').value = hojeISO();
+    $('#form-diario').addEventListener('submit', publicarDiario);
+    $('#fotos').addEventListener('change', (e) => {
+        const caixa = $('#previews-diario');
+        caixa.innerHTML = '';
+        Array.from(e.target.files).slice(0, 12).forEach((arquivo) => {
+            const img = document.createElement('img');
+            img.alt = arquivo.name;
+            img.src = URL.createObjectURL(arquivo);
+            caixa.appendChild(img);
         });
-
-        if (response.ok) {
-            alert('Post apagado com sucesso!');
-            fecharModalDeletarDiario();
-            carregarDiarioAdmin(); // Recarrega a tela para o item sumir
-        } else {
-            alert('Erro ao apagar o post.');
+    });
+    $('#lista-diario').addEventListener('click', async (e) => {
+        const alvo = e.target.closest('[data-act]');
+        if (!alvo) return;
+        const post = estado.diario.find((p) => String(p.id) === alvo.closest('[data-id]').dataset.id);
+        if (!post) return;
+        if (alvo.dataset.act === 'ver') {
+            const fotos = fotosDoPost(post);
+            abrirLightbox(fotos.map((src) => ({ src, legenda: post.descricao || '' })), 0, post.data ? `Rotina — ${dataBR(post.data)}` : 'Rotina');
+        } else if (await confirmar({ titulo: 'Apagar publicação', texto: 'Apagar esta publicação e as fotos dela? Ela sai do site.' })) {
+            try {
+                const resposta = await fetchAutenticado(`/diario/${post.id}`, { method: 'DELETE' });
+                if (!resposta.ok) { await falhou(resposta, 'Não foi possível apagar a publicação.'); return; }
+                toast('Publicação apagada.');
+                carregarDiarioAdmin({ silencioso: true });
+            } catch (erro) { erroDeRede(erro); }
         }
-    } catch (error) {
-        console.error('Erro na requisição de deleção:', error);
-    }
+    });
 }
 
-///SOLICITAÇÕES
+async function publicarDiario(e) {
+    e.preventDefault();
+    const descricao = $('#descricao-atividade').value.trim();
+    const data = $('#data').value || hojeISO();
+    const arquivos = Array.from($('#fotos').files);
+    if (!descricao) { toast('Escreva uma descrição para a rotina.', 'erro'); return; }
+    if (!arquivos.length) { toast('Selecione ao menos uma foto.', 'erro'); return; }
 
-async function solicitacoes() {
-
-    const cardSolicitacao = document.querySelector('#solicitacoes .card-list');
-
-    try {
-        const response = await fetchAutenticado(`/animal/solicitacoes`, {
-            method: 'GET',
-            headers: { 'Content-Type': 'application/json' },
-        });
-
-        if (response.ok) {
-
-
-
-            const listaSolicitacoes = await response.json();
-
-
-            cardSolicitacao.innerHTML = '';
-
-            const badgeSolicitacoes = document.querySelector('.nav-btn[data-target="solicitacoes"] .badge');
-
-
-            if (badgeSolicitacoes) {
-
-                badgeSolicitacoes.innerText = listaSolicitacoes.length;
-
-
-                badgeSolicitacoes.style.display = listaSolicitacoes.length > 0 ? 'inline-block' : 'none';
-            }
-
-
-
-            listaSolicitacoes.forEach(solicitacao => {
-
-
-                const cardHtml = document.createElement('div');
-                cardHtml.className = 'request-card';
-
-                cardHtml.innerHTML = `
-                    <div class="solicitacao-header">
-                        <span class="status-badge available">${solicitacao.animal.nome || 'N/A'}</span>
-                    </div>
-                    <div class="request-body" style="text-align: left; margin-top: 15px;">
-                        <p><strong>Candidato:</strong> ${solicitacao.nome || ''}</p>
-                        <p><strong>E-mail:</strong> ${solicitacao.email || ''}</p>
-                        <p><strong>WhatsApp:</strong> ${solicitacao.telefone || ''}</p>
-                        <p><strong>Pedido:</strong> ${solicitacao.tipo || ''}</p>
-                    </div>
-                    <div class="request-actions-solicitacoes">
-                       <button class="btn-danger" onclick="abrirModalDeletarSolicitacao(${solicitacao.id})"><i class="fas fa-trash"></i> EXCLUIR</button>
-                    </div>
-                   
-                `;
-                cardSolicitacao.appendChild(cardHtml);
-
-            });
-        }
-    } catch (error) {
-        console.error('Erro ao carregar solicitações:', error);
-    }
+    await comBotao($('#btn-publicar'), 'Publicando...', async () => {
+        const fotos = await Promise.all(arquivos.map((a) => comprimirImagem(a, 1080, 0.7)));
+        const resposta = await enviarJson('/diario/create', 'POST', { foto: fotos, descricao, data });
+        if (!resposta.ok) { await falhou(resposta, 'Não foi possível publicar a rotina.'); return; }
+        $('#form-diario').reset();
+        $('#data').value = hojeISO();
+        $('#previews-diario').innerHTML = '';
+        toast('Rotina publicada no site!');
+        carregarDiarioAdmin({ silencioso: true });
+    });
 }
 
-//FINANCEIRO
-let dadosFinanceirosGlobal = [];
-
-// ----------------------------------------------------
-// 1. CARREGAR E RENDERIZAR
-// ----------------------------------------------------
-async function carregarFinanceiro() {
+/* ------------------------------------------------------------------ solicitações */
+async function carregarSolicitacoes({ silencioso = false } = {}) {
+    const lista = $('#lista-solicitacoes');
+    if (!silencioso) esqueleto(lista);
     try {
-        const response = await fetchAutenticado(`/financeiro/lancamentos`, { method: 'GET' });
+        const resposta = await fetchAutenticado('/animal/solicitacoes');
+        if (!resposta.ok) { await falhou(resposta, 'Não foi possível carregar as solicitações.'); return; }
+        estado.solicitacoes = (await resposta.json()).slice().sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+        const badge = $('#badge-contador-solicitacoes');
+        badge.textContent = estado.solicitacoes.length;
+        badge.hidden = estado.solicitacoes.length === 0;
+        renderSolicitacoes();
+    } catch (erro) { erroDeRede(erro); }
+}
 
-        if (response.ok) {
-            dadosFinanceirosGlobal = await response.json();
-            console.log(dadosFinanceirosGlobal)
-            aplicarFiltrosFinanceiros();
-        } else {
-            console.error('Erro ao carregar dados financeiros.');
-        }
-    } catch (error) {
-        console.error('Erro na requisição de carregamento:', error);
+function renderSolicitacoes() {
+    const lista = $('#lista-solicitacoes');
+    const filtro = estado.filtroSolicitacoes;
+    const itens = estado.solicitacoes.filter((s) => filtro === 'todas' || s.tipo === filtro);
+    if (!itens.length) {
+        lista.innerHTML = vazio('Nenhuma solicitação', filtro === 'todas' ? 'Quando alguém pedir para adotar ou apadrinhar pelo site, aparece aqui.' : 'Nenhum pedido deste tipo.');
+        return;
     }
+    lista.innerHTML = itens.map((s) => {
+        const digitos = soDigitos(s.telefone);
+        const wa = digitos.length >= 10 ? `https://wa.me/${digitos.length <= 11 ? '55' + digitos : digitos}` : '';
+        const adocao = s.tipo === 'Adoção';
+        return `
+        <article class="item" data-id="${esc(s.id)}">
+            <div class="item-body">
+                <div class="request-head">
+                    <span class="status ${adocao ? 'status--info' : 'status--amber'}">${esc(s.tipo || 'Pedido')}</span>
+                    <span class="chip"><i data-lucide="paw-print"></i>${esc(s.animal ? nomeBonito(s.animal.nome) : 'Animal removido')}</span>
+                </div>
+                <h3>${esc(s.nome)}</h3>
+                <div class="request-lines">
+                    <div><i data-lucide="mail"></i>${s.email ? `<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>` : '—'}</div>
+                    <div><i data-lucide="phone"></i>${wa ? `<a href="${esc(wa)}" target="_blank" rel="noopener">${esc(s.telefone)}</a>` : esc(s.telefone || '—')}</div>
+                </div>
+            </div>
+            <div class="item-actions">
+                ${wa ? `<a class="btn btn-primary btn-sm grow" href="${esc(wa)}" target="_blank" rel="noopener"><i data-lucide="message-circle"></i> Responder no WhatsApp</a>` : ''}
+                <button type="button" class="icon-btn icon-btn--danger" data-act="excluir" title="Excluir solicitação" aria-label="Excluir solicitação"><i data-lucide="trash-2"></i></button>
+            </div>
+        </article>`;
+    }).join('');
+    icones();
+}
+
+function nomeBonito(nome) {
+    return String(nome ?? '').trim().toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase());
+}
+
+function iniciarSolicitacoes() {
+    $('#filtro-solicitacoes').addEventListener('click', (e) => {
+        const aba = e.target.closest('[data-filtro]');
+        if (!aba) return;
+        estado.filtroSolicitacoes = aba.dataset.filtro;
+        $$('#filtro-solicitacoes .tab').forEach((t) => t.classList.toggle('active', t === aba));
+        renderSolicitacoes();
+    });
+    $('#lista-solicitacoes').addEventListener('click', async (e) => {
+        const alvo = e.target.closest('[data-act="excluir"]');
+        if (!alvo) return;
+        const id = alvo.closest('[data-id]').dataset.id;
+        if (!(await confirmar({ titulo: 'Excluir solicitação', texto: 'Apagar esta solicitação? Faça isso depois de responder a pessoa.' }))) return;
+        try {
+            const resposta = await fetchAutenticado(`/animal/solicitacoes/${id}`, { method: 'DELETE' });
+            if (!resposta.ok) { await falhou(resposta, 'Não foi possível excluir a solicitação.'); return; }
+            toast('Solicitação excluída.');
+            carregarSolicitacoes({ silencioso: true });
+        } catch (erro) { erroDeRede(erro); }
+    });
+}
+
+/* ------------------------------------------------------------------ financeiro */
+async function carregarFinanceiro({ silencioso = false } = {}) {
+    try {
+        const resposta = await fetchAutenticado('/financeiro/lancamentos');
+        if (!resposta.ok) { if (!silencioso) await falhou(resposta, 'Não foi possível carregar o financeiro.'); return; }
+        estado.lancamentos = (await resposta.json()).map((l) => ({ ...l, data: String(l.data || '').slice(0, 10) }));
+        aplicarFiltrosFinanceiros();
+    } catch (erro) { if (!silencioso) erroDeRede(erro); }
 }
 
 function aplicarFiltrosFinanceiros() {
-    const filtroTipo = document.getElementById('filtro-tipo-financeiro').value.toUpperCase(); // Garante que fica em maiúsculas
-    const mesFiltro = document.getElementById('filtro-mes-financeiro').value;
+    const tipo = $('#filtro-tipo-financeiro').value.toUpperCase();
+    const mes = $('#filtro-mes-financeiro').value;
+    const doMes = estado.lancamentos.filter((l) => !mes || l.data.startsWith(mes));
 
-    let dadosDoMes = dadosFinanceirosGlobal || [];
+    let entradas = 0, saidas = 0;
+    doMes.forEach((l) => { if (l.tipo === 'ENTRADA') entradas += Number(l.valor) || 0; else if (l.tipo === 'SAIDA') saidas += Number(l.valor) || 0; });
+    $('#total-entradas').textContent = moeda(entradas);
+    $('#total-saidas').textContent = moeda(saidas);
+    $('#saldo-total').textContent = moeda(entradas - saidas);
 
-    // 1. Filtra PRIMEIRO pelo mês (aplica-se ao dashboard e à tabela)
-    if (mesFiltro) {
-        dadosDoMes = dadosDoMes.filter(item => {
-            if (!item.data) return false;
-            return item.data.includes(mesFiltro); // O includes resolve problemas se a data vier com horas (ex: 2024-03-20T10:00:00)
-        });
-    }
+    const linhas = doMes.filter((l) => tipo === 'TODOS' || l.tipo === tipo).sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id);
+    const corpo = $('#tabela-financeiro tbody');
+    if (!linhas.length) { corpo.innerHTML = '<tr><td colspan="6" class="vazio">Nenhum lançamento neste período.</td></tr>'; atualizarResumo(); return; }
 
-    // 2. Calcula o resumo do MÊS para os cartões (antes de filtrar o tipo)
-    calcularResumoFinanceiro(dadosDoMes);
-
-    // 3. Filtra DEPOIS pelo Tipo (aplica-se APENAS à tabela)
-    let dadosParaTabela = dadosDoMes;
-
-    if (filtroTipo !== 'TODOS') {
-        dadosParaTabela = dadosParaTabela.filter(item =>
-            item.tipo && item.tipo.toUpperCase() === filtroTipo
-        );
-    }
-
-    // 4. Renderiza a tabela com o resultado final
-    renderizarTabelaFinanceiro(dadosParaTabela);
+    corpo.innerHTML = linhas.map((l) => {
+        const entrada = l.tipo === 'ENTRADA';
+        const comprovante = ehDataUrl(l.comprovante)
+            ? `<a class="icon-btn" href="${esc(l.comprovante)}" download="comprovante-${esc(l.data)}.${extensaoDe(l.comprovante)}" title="Baixar comprovante" aria-label="Baixar comprovante"><i data-lucide="download"></i></a>`
+            : '<span class="chip">sem anexo</span>';
+        return `
+        <tr data-id="${esc(l.id)}">
+            <td>${esc(dataBR(l.data))}</td>
+            <td><strong>${esc(l.descricao)}</strong></td>
+            <td><span class="status ${entrada ? 'status--ok' : 'status--off'}">${entrada ? 'Entrada' : 'Saída'}</span></td>
+            <td class="num ${entrada ? 'val-in' : 'val-out'}">${entrada ? '+' : '−'} ${esc(moeda(l.valor))}</td>
+            <td>${comprovante}</td>
+            <td class="acoes"><button type="button" class="icon-btn icon-btn--danger" data-act="excluir" title="Excluir" aria-label="Excluir lançamento"><i data-lucide="trash-2"></i></button></td>
+        </tr>`;
+    }).join('');
+    icones();
+    atualizarResumo();
 }
 
-function renderizarTabelaFinanceiro(dados) {
-    const tbody = document.querySelector('#tabela-financeiro tbody');
-    if (!tbody) return;
+function iniciarFinanceiro() {
+    $('#filtro-mes-financeiro').value = mesAtualISO();
+    $('#filtro-tipo-financeiro').addEventListener('change', aplicarFiltrosFinanceiros);
+    $('#filtro-mes-financeiro').addEventListener('change', aplicarFiltrosFinanceiros);
+    const alternarTipo = (tipo) => {
+        const sel = $('#filtro-tipo-financeiro');
+        sel.value = sel.value === tipo ? 'todos' : tipo;
+        aplicarFiltrosFinanceiros();
+    };
+    $('#card-entradas').addEventListener('click', () => alternarTipo('ENTRADA'));
+    $('#card-saidas').addEventListener('click', () => alternarTipo('SAIDA'));
 
-    tbody.innerHTML = '';
+    $('#btnNovoLancamento').addEventListener('click', () => {
+        $('#form-registro-financeiro').reset();
+        $('#fin-data').value = hojeISO();
+        abrirDialogo($('#dlg-lancamento'));
+        setTimeout(() => $('#fin-valor').focus(), 60);
+    });
+    $('#form-registro-financeiro').addEventListener('submit', novoLancamento);
 
-    if (dados.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">Nenhum lançamento encontrado.</td></tr>';
-        return;
-    }
-
-    dados.forEach(lancamento => {
-        const tr = document.createElement('tr');
-
-        // Formatação de data (BR)
-        const dataArr = lancamento.data.split('-');
-        const dataFormatada = `${dataArr[2]}/${dataArr[1]}/${dataArr[0]}`;
-
-        // Formatação de Moeda
-        const valorFormatado = parseFloat(lancamento.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-
-        // Estilo baseado no tipo
-        const classeBadge = lancamento.tipo === 'ENTRADA' ? 'badge-entrada' : 'badge-saida';
-        const iconeTipo = lancamento.tipo === 'ENTRADA' ? '<i class="fas fa-arrow-up"></i>' : '<i class="fas fa-arrow-down"></i>';
-        const corValor = lancamento.tipo === 'ENTRADA' ? '#2ecc71' : '#e74c3c';
-
-        // Comprovativo
-        const botaoComprovativo = lancamento.comprovante && lancamento.comprovante !== 'null'
-            ? `<a href="${lancamento.comprovante}" download class="btn-icon" style="display:inline-flex; align-items:center; justify-content:center; background: rgba(75, 192, 232, 0.2); color: var(--cor-primaria);" title="Baixar"><i class="fas fa-download"></i></a>`
-            : '<span style="color: var(--cor-texto-claro); font-size: 0.8rem;">N/A</span>';
-
-        tr.innerHTML = `
-            <td>${dataFormatada}</td>
-            <td><strong>${lancamento.descricao}</strong></td>
-            <td><span class="${classeBadge}">${iconeTipo} ${lancamento.tipo}</span></td>
-            <td style="color: ${corValor}; font-weight: bold;">${valorFormatado}</td>
-            <td>${botaoComprovativo}</td>
-            <td class="table-actions">
-                <button class="btn-icon delete" onclick="apagarLancamento(${lancamento.id})" title="Excluir"><i class="fas fa-trash"></i></button>
-            </td>
-        `;
-        tbody.appendChild(tr);
+    $('#tabela-financeiro tbody').addEventListener('click', async (e) => {
+        const alvo = e.target.closest('[data-act="excluir"]');
+        if (!alvo) return;
+        const id = alvo.closest('[data-id]').dataset.id;
+        if (!(await confirmar({ titulo: 'Excluir lançamento', texto: 'Excluir este registro financeiro? Esta ação não pode ser desfeita.' }))) return;
+        try {
+            const resposta = await fetchAutenticado(`/financeiro/${id}`, { method: 'DELETE' });
+            if (!resposta.ok) { await falhou(resposta, 'Não foi possível excluir o lançamento.'); return; }
+            toast('Lançamento excluído.');
+            carregarFinanceiro({ silencioso: true });
+        } catch (erro) { erroDeRede(erro); }
     });
 }
 
-function calcularResumoFinanceiro(dados) {
-    let entradas = 0;
-    let saidas = 0;
-
-    dados.forEach(item => {
-        if (item.tipo === 'ENTRADA') entradas += parseFloat(item.valor);
-        if (item.tipo === 'SAIDA') saidas += parseFloat(item.valor);
-    });
-
-    const saldo = entradas - saidas;
-
-    document.getElementById('total-entradas').innerText = entradas.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    document.getElementById('total-saidas').innerText = saidas.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    document.getElementById('saldo-total').innerText = saldo.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-}
-
-
-// ----------------------------------------------------
-// 2. CRIAR E EXCLUIR LANÇAMENTOS
-// ----------------------------------------------------
 async function novoLancamento(e) {
     e.preventDefault();
+    const valor = parseFloat($('#fin-valor').value);
+    if (!Number.isFinite(valor) || valor <= 0) { toast('O valor informado é inválido.', 'erro'); return; }
+    const descricao = $('#fin-descricao').value.trim();
+    if (!descricao) { toast('Informe a descrição.', 'erro'); return; }
 
-    // 1. Validar cargo (opcional, dependendo de quem mexe no dinheiro)
-    const cargo = localStorage.getItem('cargo');
-    if (cargo !== 'ADMIN') {
-        alert('Apenas a Diretoria pode registar lançamentos financeiros.');
-        return;
-    }
-
-    // 2. Pegar valores corretamente
-    const valorStr = document.getElementById('fin-valor').value;
-    const tipoVal = document.getElementById('fin-tipo').value;
-    const dataVal = document.getElementById('fin-data').value;
-    const descVal = document.getElementById('fin-descricao').value.trim();
-    const arquivoInput = document.getElementById('fin-comprovante');
-
-    const valorFloat = parseFloat(valorStr);
-
-    if (isNaN(valorFloat) || valorFloat <= 0) {
-        alert("O valor inserido é inválido.");
-        return;
-    }
-
-    let fotoFinal = null;
-    if (arquivoInput && arquivoInput.files && arquivoInput.files.length > 0) {
-        try {
-            fotoFinal = await convertFileToBase64(arquivoInput.files[0]);
-        } catch (err) {
-            console.error("Erro ao converter comprovativo:", err);
-            alert("Erro ao processar o arquivo.");
-            return;
-        }
-    }
-
-    const lancamento = {
-        valor: valorFloat,
-        tipo: tipoVal,
-        data: dataVal,
-        descricao: descVal,
-        comprovante: fotoFinal // Certifica-te que o teu backend espera este nome ('comprovante' ou 'fotoFinal')
-    };
-
-    try {
-        const response = await fetchAutenticado('/financeiro/lancamento', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(lancamento)
-        });
-
-        if (response.ok) {
-            alert('Lançamento registado com sucesso!');
-            document.getElementById('formulario-financeiro').classList.add('hide');
-            document.getElementById('form-registro-financeiro').reset();
-            carregarFinanceiro(); // Recarrega os dados do backend
-        } else {
-            alert('Erro ao registar o lançamento.');
-        }
-    } catch (error) {
-        console.error('Erro:', error);
-    }
-}
-
-async function apagarLancamento(id) {
-    if (!confirm("Tem a certeza que deseja eliminar este registo financeiro? Esta ação não pode ser desfeita.")) return;
-
-    try {
-
-        const response = await fetchAutenticado(`/financeiro/${id}`, {
-            method: 'DELETE'
-        });
-
-        if (response.ok) {
-            carregarFinanceiro();
-        } else {
-            alert("Erro ao apagar o registo.");
-        }
-    } catch (error) {
-        console.error('Erro:', error);
-    }
-}
-
-
-
-let listaDocumentosGerais = []; // Mudei o nome da variável para não entrar em conflito
-
-async function carregarDocumentosGerais() { // Mudei o nome da função
-    try {
-        const response = await fetchAutenticado(`/documentos`, { method: 'GET' });
-
-        if (response.ok) {
-            listaDocumentosGerais = await response.json();
-
-            // Usar o ID correto que está no teu admin.html
-            const container = document.getElementById('container-documentos-gerais');
-
-            // Limpa o contentor antes de carregar
-            container.innerHTML = '';
-
-            // Se não houver documentos, mostra uma mensagem
-            if (listaDocumentosGerais.length === 0) {
-                container.innerHTML = '<p style="color: var(--cor-texto-claro);">Nenhum documento registrado.</p>';
-                return;
-            }
-
-            // Cria o HTML para cada documento da ONG
-            listaDocumentosGerais.forEach((doc, index) => {
-                const div = document.createElement('div');
-                div.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); border-radius: 8px;';
-
-                // Verifica se é PDF para colocar o ícone correto
-                const isPdf = doc.arquivo && doc.arquivo.includes('application/pdf');
-                const icon = isPdf ? '<i class="fas fa-file-pdf" style="color: #e74c3c; font-size: 1.5rem;"></i>' : '<i class="fas fa-file-image" style="color: var(--cor-primaria); font-size: 1.5rem;"></i>';
-
-                // Usamos doc.nome (se existir no backend) ou um nome genérico
-                const nomeExibicao = doc.nome ? doc.nome : `Documento ${index + 1}`;
-
-                div.innerHTML = `
-                    <div style="display: flex; align-items: center; gap: 15px;">
-                        ${icon}
-                        <span style="color: var(--cor-texto);">${nomeExibicao}</span>
-                    </div>
-                    <div style="display: flex; gap: 10px;">
-                        <a href="${doc.arquivo}" download="${nomeExibicao}" style="background: var(--cor-secundaria); color: white; padding: 5px 10px; border-radius: 5px; text-decoration: none; font-size: 0.85rem;"><i class="fas fa-download"></i> Baixar</a>
-                        
-                        <!-- NOTA: Adicionei um botão de apagar. Precisas criar a função apagarDocumentoGeral(id) depois -->
-                        <button onclick="apagarDocumentoGeral(${doc.id})" style="background: #e74c3c; border: none; color: white; padding: 5px 10px; border-radius: 5px; cursor: pointer;"><i class="fas fa-trash"></i></button>
-                    </div>
-                `;
-                container.appendChild(div);
-            });
-
-        } else {
-            console.error('Erro ao carregar documentos.');
-        }
-    } catch (error) {
-        console.error('Erro na requisição de carregamento:', error);
-    }
-}
-
-async function carregarEstrelinhas() {
-    try {
-        const response = await fetch(`${API_URL}/animal/estrelinhas`)
-
-        if (response.ok) {
-            const estrelinhas = await response.json();
-            const tbody = document.querySelector('#tabela-estrelinhas tbody');
-            tbody.innerHTML = '';
-
-            if (estrelinhas.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--cor-texto-claro);">Nenhuma estrelinha registrada.</td></tr>';
-                return;
-            }
-
-            estrelinhas.forEach(estrela => {
-                const tr = document.createElement('tr');
-                const fotoSrc = estrela.foto && estrela.foto !== 'null' ? estrela.foto : 'assets/imgs/default-placeholder.jpeg';
-
-                tr.innerHTML = `
-                    <td><img src="${fotoSrc}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 50%; border: 1px solid var(--glass-border);"></td>
-                    <td><strong>${estrela.nome}</strong></td>
-                    <td>${estrela.descricao || '-'}</td>
-                    <td class="table-actions">
-                        <button class="btn-icon delete" onclick="apagarEstrelinha(${estrela.id})" title="Apagar"><i class="fas fa-trash"></i></button>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-        } else {
-            console.error('Erro ao carregar estrelinhas.');
-        }
-    } catch (error) {
-        console.error('Erro na requisição:', error);
-    }
-}
-
-
-function abrirModalEstrelinha() {
-    document.getElementById('form-estrelinha').reset(); // Limpa o formulário
-    document.getElementById('modal-estrelinhas').classList.remove('hide');
-    document.querySelector('.admin-content').classList.add('no-scroll');
-}
-
-function fecharModalEstrelinha() {
-    document.getElementById('modal-estrelinhas').classList.add('hide');
-    document.querySelector('.admin-content').classList.remove('no-scroll');
-}
-
-
-const formEstrelinha = document.getElementById('form-estrelinha');
-if (formEstrelinha) {
-    formEstrelinha.addEventListener('submit', async (e) => {
-        e.preventDefault();
-
-        const cargo = localStorage.getItem('cargo');
-        if (cargo !== 'ADMIN') {
-            alert('Apenas a Diretoria pode registrar estrelinhas.');
-            return;
-        }
-
-        const nome = document.getElementById('nome-estrelinha').value.trim();
-        const descricao = document.getElementById('descricao-estrelinha').value.trim();
-        const inputFoto = document.getElementById('foto-estrelinha');
-
-        let fotoBase64 = null;
-        if (inputFoto.files && inputFoto.files.length > 0) {
-            try {
-                fotoBase64 = await convertFileToBase64(inputFoto.files[0]);
-            } catch (err) {
-                console.error("Erro ao converter foto:", err);
-                alert("Erro ao processar a imagem.");
-                return;
-            }
-        }
-
-        const novaEstrelinha = {
-            nome: nome,
-            descricao: descricao,
-            foto: fotoBase64
+    await comBotao($('#btn-salvar-lanc'), 'Salvando...', async () => {
+        const arquivo = $('#fin-comprovante').files[0];
+        const dados = {
+            valor, tipo: $('#fin-tipo').value, data: $('#fin-data').value || hojeISO(), descricao,
+            comprovante: arquivo ? await lerArquivo(arquivo) : null
         };
+        const resposta = await enviarJson('/financeiro/lancamento', 'POST', dados);
+        if (!resposta.ok) { await falhou(resposta, 'Não foi possível registrar o lançamento.'); return; }
+        $('#dlg-lancamento').close();
+        toast('Lançamento registrado.');
+        carregarFinanceiro({ silencioso: true });
+    });
+}
 
-        try {
-            const response = await fetchAutenticado('/animal/estrelinha', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(novaEstrelinha)
-            });
+/* ------------------------------------------------------------------ estrelinhas */
+async function carregarEstrelinhas() {
+    const lista = $('#lista-estrelinhas');
+    esqueleto(lista);
+    try {
+        const resposta = await fetchAutenticado('/animal/estrelinhas');
+        if (!resposta.ok) { await falhou(resposta, 'Não foi possível carregar as estrelinhas.'); return; }
+        estado.estrelas = await resposta.json();
+        if (!estado.estrelas.length) { lista.innerHTML = vazio('Nenhuma estrelinha registrada', 'Use "Nova estrelinha" para criar uma homenagem.'); return; }
+        lista.innerHTML = estado.estrelas.map((s) => `
+        <article class="item" data-id="${esc(s.id)}">
+            <button type="button" class="item-photo" data-act="ver" aria-label="Ampliar foto de ${esc(s.nome)}">
+                <img src="${esc(imgSegura(s.foto))}" alt="Foto de ${esc(s.nome)}" loading="lazy" decoding="async">
+            </button>
+            <div class="item-body">
+                <h3>${esc(nomeBonito(s.nome))}</h3>
+                ${s.descricao ? `<p class="item-text">${esc(s.descricao)}</p>` : ''}
+            </div>
+            <div class="item-actions">
+                <button type="button" class="btn btn-ghost btn-sm grow" data-act="excluir"><i data-lucide="trash-2"></i> Excluir</button>
+            </div>
+        </article>`).join('');
+        icones();
+    } catch (erro) { erroDeRede(erro); }
+}
 
-            if (response.ok) {
-                alert('Homenagem cadastrada com sucesso!');
-                fecharModalEstrelinha();
+function iniciarEstrelinhas() {
+    $('#btn-nova-estrelinha').addEventListener('click', () => {
+        $('#form-estrelinha').reset();
+        abrirDialogo($('#dlg-estrelinha'));
+        setTimeout(() => $('#nome-estrelinha').focus(), 60);
+    });
+    $('#form-estrelinha').addEventListener('submit', salvarEstrelinha);
+    $('#lista-estrelinhas').addEventListener('click', async (e) => {
+        const alvo = e.target.closest('[data-act]');
+        if (!alvo) return;
+        const estrela = estado.estrelas.find((s) => String(s.id) === alvo.closest('[data-id]').dataset.id);
+        if (!estrela) return;
+        if (alvo.dataset.act === 'ver') {
+            abrirLightbox([{ src: imgSegura(estrela.foto), legenda: estrela.descricao || '' }], 0, nomeBonito(estrela.nome));
+        } else if (await confirmar({ titulo: 'Excluir homenagem', texto: `Remover ${nomeBonito(estrela.nome)} do memorial? Ela sai do site.` })) {
+            try {
+                const resposta = await fetchAutenticado(`/animal/estrelinha/${estrela.id}`, { method: 'DELETE' });
+                if (!resposta.ok) { await falhou(resposta, 'Não foi possível excluir a homenagem.'); return; }
+                toast('Homenagem excluída.');
                 carregarEstrelinhas();
-            } else {
-                alert('Erro ao cadastrar a estrelinha no servidor.');
-            }
-        } catch (error) {
-            console.error('Erro:', error);
-            alert('Ocorreu um erro ao comunicar com o servidor.');
+            } catch (erro) { erroDeRede(erro); }
         }
     });
 }
 
-// 4. Apagar Estrelinha
-async function apagarEstrelinha(id) {
-    if (!confirm("Tem a certeza que deseja eliminar este registro do memorial?")) {
-        return;
-    }
+async function salvarEstrelinha(e) {
+    e.preventDefault();
+    const nome = $('#nome-estrelinha').value.trim().toUpperCase();
+    if (!nome) { toast('Informe o nome do animal.', 'erro'); return; }
+    await comBotao($('#btn-salvar-estrela'), 'Salvando...', async () => {
+        const arquivo = $('#foto-estrelinha').files[0];
+        const dados = { nome, descricao: $('#descricao-estrelinha').value.trim(), foto: arquivo ? await comprimirImagem(arquivo, 1080, 0.8) : null };
+        const resposta = await enviarJson('/animal/estrelinha', 'POST', dados);
+        if (!resposta.ok) { await falhou(resposta, 'Não foi possível cadastrar a homenagem.'); return; }
+        $('#dlg-estrelinha').close();
+        toast('Homenagem cadastrada.');
+        carregarEstrelinhas();
+    });
+}
 
+/* ------------------------------------------------------------------ documentos gerais */
+async function carregarDocumentosGerais() {
+    const c = $('#container-documentos-gerais');
     try {
-        const response = await fetchAutenticado(`/animal/estrelinha/${id}`, {
-            method: 'DELETE'
-        });
-
-        if (response.ok || response.status === 204) {
-            alert("Registro eliminado com sucesso.");
-            carregarEstrelinhas(); // Atualiza a tabela
-        } else {
-            alert("Erro ao tentar eliminar a estrelinha.");
-        }
-    } catch (error) {
-        console.error("Erro na requisição de exclusão:", error);
-    }
+        const resposta = await fetchAutenticado('/documentos');
+        if (!resposta.ok) { await falhou(resposta, 'Não foi possível carregar os documentos.'); return; }
+        estado.documentos = await resposta.json();
+        if (!estado.documentos.length) { c.innerHTML = vazio('Nenhum documento registrado', 'Envie o estatuto, contratos e atas para guardá-los aqui.'); return; }
+        c.innerHTML = estado.documentos.map((d) => linhaArquivo({
+            nome: d.nome || `Documento ${d.id}`, href: ehDataUrl(d.arquivo) ? d.arquivo : '#', arquivo: d.arquivo || '',
+            onRemoverAttr: `data-id="${esc(d.id)}"`
+        })).join('');
+        icones();
+    } catch (erro) { erroDeRede(erro); }
 }
 
-
-function sairDoSistema() {
-    document.querySelector('.btn-sair');
-    localStorage.clear();
-    window.location.href = 'index.html';
+function iniciarDocumentos() {
+    $('#form-documento').addEventListener('submit', adicionarDocumentoARCA);
+    $('#container-documentos-gerais').addEventListener('click', async (e) => {
+        const alvo = e.target.closest('button[data-id]');
+        if (!alvo) return;
+        if (!(await confirmar({ titulo: 'Excluir documento', texto: 'Excluir este documento? Esta ação não pode ser desfeita.' }))) return;
+        try {
+            const resposta = await fetchAutenticado(`/documentos/${alvo.dataset.id}`, { method: 'DELETE' });
+            if (!resposta.ok) { await falhou(resposta, 'Não foi possível excluir o documento.'); return; }
+            toast('Documento excluído.');
+            carregarDocumentosGerais();
+        } catch (erro) { erroDeRede(erro); }
+    });
 }
 
-function imprimirProntuario(animalId) {
-    // Busca o animal na variável global
-    const animal = window.listaAnimaisGlobal.find(a => a.id === animalId);
-
-    if (!animal) {
-        alert("Animal não encontrado.");
-        return;
-    }
-
-    const prontuario = animal.prontuario || {};
-
-    // Tratamento da foto principal
-    const fotoSrc = animal.foto && animal.foto !== 'null' ? animal.foto : '';
-    const fotoHtml = fotoSrc
-        ? `<img src="${fotoSrc}" alt="Foto do Animal" class="animal-foto">`
-        : `<div class="sem-foto">Sem Foto Registrada</div>`;
-
-    // Tratamento das vacinas
-    const vacinasText = (prontuario.vacinas && prontuario.vacinas.length > 0)
-        ? prontuario.vacinas.join(', ')
-        : 'Nenhuma registrada';
-
-    // ==========================================
-    // TRATAMENTO DOS DOCUMENTOS ANEXADOS
-    // ==========================================
-    const documentos = prontuario.documentos || [];
-    let documentosHtml = '';
-
-    if (documentos.length > 0) {
-        // Cria uma quebra de página para começar os anexos numa página nova
-        documentosHtml += `<div class="page-break"></div>`;
-        documentosHtml += `<div class="header"><h2>DOCUMENTOS ANEXADOS</h2></div>`;
-
-        documentos.forEach((docBase64, index) => {
-            const isPdf = docBase64.includes('application/pdf');
-
-            if (isPdf) {
-                // Se for PDF, coloca um aviso pois navegadores não imprimem PDFs dentro de HTMLs dinâmicos
-                documentosHtml += `
-                    <div class="anexo-pdf">
-                        <p><strong>📄 Anexo ${index + 1} - Arquivo PDF</strong></p>
-                        <p><em>Este anexo é um documento PDF. O navegador não permite imprimi-lo diretamente por esta tela. Para imprimi-lo, baixe o arquivo na aba de "Documentos" do animal no sistema.</em></p>
-                    </div>
-                `;
-            } else {
-                // Se for imagem (exames, receitas, etc), imprime normalmente
-                documentosHtml += `
-                    <div class="anexo-img">
-                        <p><strong>📷 Anexo ${index + 1}</strong></p>
-                        <img src="${docBase64}" alt="Documento Anexo ${index + 1}">
-                    </div>
-                `;
-            }
-        });
-    }
-
-    // Cria a janela de impressão
-    const printWindow = window.open('', '_blank', 'width=800,height=800');
-
-    // Monta o layout HTML para o PDF
-    const html = `
-        <!DOCTYPE html>
-        <html lang="pt-br">
-        <head>
-            <meta charset="UTF-8">
-            <title>Prontuário - ${animal.nome}</title>
-            <style>
-                body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 30px; color: #333; line-height: 1.6; }
-                .header { text-align: center; border-bottom: 2px solid #2c3e50; padding-bottom: 15px; margin-bottom: 30px; }
-                .header h1 { margin: 0; color: #2c3e50; text-transform: uppercase; font-size: 26px; }
-                .header h2 { margin: 0; color: #2c3e50; font-size: 20px; }
-                .header p { margin: 5px 0 0 0; font-size: 16px; color: #7f8c8d; }
-                .content { display: flex; gap: 30px; align-items: flex-start; }
-                .foto-column { flex: 0 0 250px; text-align: center; }
-                .animal-foto { max-width: 100%; max-height: 300px; border-radius: 12px; border: 2px solid #ecf0f1; object-fit: cover; }
-                .sem-foto { width: 250px; height: 250px; background: #ecf0f1; display: flex; align-items: center; justify-content: center; border-radius: 12px; color: #95a5a6; }
-                .info-column { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-                .info-group { background: #f9f9f9; padding: 10px 15px; border-radius: 8px; border: 1px solid #eee; }
-                .info-group.full { grid-column: 1 / -1; }
-                .label { font-size: 11px; text-transform: uppercase; color: #7f8c8d; font-weight: bold; letter-spacing: 0.5px; }
-                .value { font-size: 15px; color: #2c3e50; margin-top: 4px; font-weight: 500; }
-                
-                /* Estilos para os anexos */
-                .page-break { page-break-before: always; margin-top: 50px; }
-                .anexo-img { margin-bottom: 40px; text-align: center; page-break-inside: avoid; }
-                .anexo-img img { max-width: 100%; max-height: 900px; border: 1px solid #bdc3c7; border-radius: 8px; }
-                .anexo-pdf { background: #fdfae3; padding: 15px; border: 1px solid #f1c40f; border-radius: 8px; text-align: center; margin-bottom: 20px; color: #8a6d3b; page-break-inside: avoid; }
-                
-                .footer { margin-top: 50px; text-align: center; font-size: 12px; color: #95a5a6; border-top: 1px solid #eee; padding-top: 20px; }
-                
-                @media print {
-                    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-                }
-            </style>
-        </head>
-        <body>
-            <div class="header">
-                <h1>ARCA DE NOÉ</h1>
-                <p>Prontuário Médico Veterinário</p>
-            </div>
-            
-            <div class="content">
-                <div class="foto-column">
-                    ${fotoHtml}
-                </div>
-                
-                <div class="info-column">
-                    <div class="info-group full">
-                        <div class="label">Nome do Animal</div>
-                        <div class="value">${animal.nome}</div>
-                    </div>
-                    <div class="info-group">
-                        <div class="label">Espécie</div>
-                        <div class="value">${prontuario.especie || 'Não informada'}</div>
-                    </div>
-                    <div class="info-group">
-                        <div class="label">Idade Estimada</div>
-                        <div class="value">${prontuario.idade || 'Não informada'}</div>
-                    </div>
-                    <div class="info-group">
-                        <div class="label">Peso</div>
-                        <div class="value">${prontuario.peso ? prontuario.peso + ' kg' : 'Não informado'}</div>
-                    </div>
-                    <div class="info-group">
-                        <div class="label">Status Reprodutivo</div>
-                        <div class="value">${prontuario.castrado ? 'Castrado' : 'Não Castrado'}</div>
-                    </div>
-                    <div class="info-group">
-                        <div class="label">Data de Entrada</div>
-                        <div class="value">${prontuario.dataEntrada ? prontuario.dataEntrada.split('-').reverse().join('/') : 'Não informada'}</div>
-                    </div>
-                    <div class="info-group">
-                        <div class="label">Data de Saída</div>
-                        <div class="value">${prontuario.dataSaida ? prontuario.dataSaida.split('-').reverse().join('/') : '-'}</div>
-                    </div>
-                    <div class="info-group full">
-                        <div class="label">Histórico de Vacinas</div>
-                        <div class="value">${vacinasText}</div>
-                    </div>
-                    <div class="info-group full">
-                        <div class="label">Informações Adicionais / Histórico Clínico</div>
-                        <div class="value">${prontuario.info ? prontuario.info.replace(/\n/g, '<br>') : 'Nenhuma observação.'}</div>
-                    </div>
-                    <div class="info-group full">
-                        <div class="label">Dados do Adotante (Se aplicável)</div>
-                        <div class="value">${prontuario.adotante || 'Sem registro de adotante.'}</div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- INSERE OS DOCUMENTOS AQUI -->
-            ${documentosHtml}
-            
-            <div class="footer">
-                <p>Documento gerado em: ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')} - Sistema de Gestão Arca de Noé</p>
-            </div>
-        </body>
-        </html>
-    `;
-
-    printWindow.document.write(html);
-    printWindow.document.close();
-
-    // Aguarda um tempo um pouco maior (1 segundo) para garantir que todas as imagens anexadas carreguem antes da tela de impressão abrir
-    setTimeout(() => {
-        printWindow.focus();
-        printWindow.print();
-    }, 1000);
+async function adicionarDocumentoARCA(e) {
+    e.preventDefault();
+    const arquivo = $('#input-novo-doc').files[0];
+    const nome = $('#nome-ficheiro').value.trim();
+    if (!nome) { toast('Dê um nome ao documento.', 'erro'); return; }
+    if (!arquivo) { toast('Selecione um arquivo primeiro.', 'erro'); return; }
+    await comBotao($('#btn-upload-doc'), 'Enviando...', async () => {
+        const resposta = await enviarJson('/documentos/newDocument', 'POST', { nome, arquivo: await lerArquivo(arquivo) });
+        if (!resposta.ok) { await falhou(resposta, 'Não foi possível salvar o documento.'); return; }
+        $('#form-documento').reset();
+        toast('Documento salvo.');
+        carregarDocumentosGerais();
+    });
 }
+
+/* ------------------------------------------------------------------ início */
+function iniciar() {
+    const token = localStorage.getItem('jwt_token');
+    if (!token || tokenExpirado(token)) { encerrarSessao(); return; }
+
+    const nome = localStorage.getItem('nome') || 'Administrador';
+    $('#name-of-user').textContent = nome;
+    $('#role-of-user').textContent = (localStorage.getItem('cargo') || 'Gestão').toLowerCase();
+    $('#avatar-user').textContent = nome.trim().charAt(0).toUpperCase() || 'A';
+    $('#saudacao-nome').textContent = nome.trim().split(/\s+/)[0] || 'equipe';
+
+    // Imagem que falhar ao carregar (link antigo/quebrado) vira o placeholder, em vez de ícone quebrado
+    document.addEventListener('error', (e) => {
+        const img = e.target;
+        if (img && img.tagName === 'IMG' && !img.dataset.fallback) { img.dataset.fallback = '1'; img.src = PLACEHOLDER; }
+    }, true);
+
+    iniciarDialogos();
+    iniciarLightbox();
+    iniciarNavegacao();
+    iniciarAnimais();
+    iniciarDiario();
+    iniciarSolicitacoes();
+    iniciarFinanceiro();
+    iniciarEstrelinhas();
+    iniciarDocumentos();
+    icones();
+
+    const inicial = location.hash.slice(1);
+    mostrarSecao(TITULOS[inicial] ? inicial : 'dashboard');
+}
+
+iniciar();

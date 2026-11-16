@@ -1,841 +1,681 @@
-const API_URL = "https://arca-de-noe.rga.tec.br"
+'use strict';
 
-async function copiarChave() {
-    const chavePix = document.getElementById('chave-pix');
-    const status = document.getElementById('pix-copy-status');
+/* =========================================================================
+   ARCA DE NOÉ — site público
+   Seções dinâmicas: animais (adoção/apadrinhamento), dia-a-dia, estrelinhas.
+   ========================================================================= */
 
-    if (!chavePix || !status) {
+const API_URL = 'https://arca-de-noe.rga.tec.br';
+const PLACEHOLDER = 'assets/imgs/placeholder.svg';
+
+// Seção "Transparência": preencha para exibir (a seção fica oculta enquanto a lista estiver vazia).
+// Exemplo: { titulo: 'Diretoria 2025–2026', detalhe: 'Presidente: Fulana de Tal' }
+const TRANSPARENCIA = [];
+
+const $ = (seletor, raiz = document) => raiz.querySelector(seletor);
+const $$ = (seletor, raiz = document) => Array.from(raiz.querySelectorAll(seletor));
+const reduzirMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ------------------------------------------------------------------ utilidades */
+function esc(valor) {
+    return String(valor ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// Só aceita imagens em data URL, https ou arquivos do próprio site (evita injeção por atributo src)
+function imgSegura(src) {
+    if (typeof src !== 'string') return PLACEHOLDER;
+    const s = src.trim();
+    // "default-placeholder": endereço de um arquivo que não existe, que chegou a ser gravado como foto de alguns animais
+    if (!s || s === 'null' || s === 'undefined' || s.includes('default-placeholder')) return PLACEHOLDER;
+    return /^(data:image\/(png|jpe?g|webp|gif);base64,|https:\/\/|\/?assets\/)/i.test(s) ? s : PLACEHOLDER;
+}
+
+function nomeBonito(nome) {
+    return String(nome ?? '').trim().toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase());
+}
+
+function dataBR(texto) {
+    if (!texto) return '';
+    const m = String(texto).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : String(texto);
+}
+
+function icones() {
+    if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+}
+
+async function buscarJson(caminho, limiteMs = 20000) {
+    const controle = new AbortController();
+    const timer = setTimeout(() => controle.abort(), limiteMs);
+    try {
+        const resposta = await fetch(`${API_URL}${caminho}`, { signal: controle.signal });
+        if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
+        return await resposta.json();
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+function estadoVazio(titulo, texto) {
+    return `<div class="state-box"><strong>${esc(titulo)}</strong>${esc(texto)}</div>`;
+}
+
+function estadoErro(container, aoTentar) {
+    container.innerHTML = `
+        <div class="state-box">
+            <strong>Não conseguimos carregar agora</strong>
+            Verifique sua conexão e tente novamente.<br>
+            <button type="button" class="btn btn-ghost" data-tentar>Tentar de novo</button>
+        </div>`;
+    $('[data-tentar]', container).addEventListener('click', () => {
+        container.innerHTML = '<div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>';
+        aoTentar();
+    });
+}
+
+/* ------------------------------------------------------------------ diálogos */
+function abrirDialogo(dialogo) {
+    if (!dialogo.open) dialogo.showModal();
+    document.body.classList.add('no-scroll');
+}
+
+function iniciarDialogos() {
+    $$('dialog.dlg').forEach((dialogo) => {
+        dialogo.addEventListener('close', () => {
+            if (!$$('dialog.dlg[open]').length) document.body.classList.remove('no-scroll');
+        });
+        // Clique fora do cartão (no fundo escurecido) fecha
+        dialogo.addEventListener('click', (e) => { if (e.target === dialogo) dialogo.close(); });
+        $$('[data-close]', dialogo).forEach((b) => b.addEventListener('click', () => dialogo.close()));
+    });
+}
+
+/* ------------------------------------------------------------------ visualizador de fotos */
+const lightbox = { itens: [], indice: 0, titulo: '' };
+
+function abrirLightbox(itens, indice = 0, titulo = '') {
+    const validos = itens.filter((i) => i && i.src);
+    if (!validos.length) return;
+    lightbox.itens = validos;
+    lightbox.indice = Math.min(Math.max(indice, 0), validos.length - 1);
+    lightbox.titulo = titulo;
+    mostrarFotoLightbox();
+    abrirDialogo($('#dlg-lightbox'));
+}
+
+function mostrarFotoLightbox() {
+    const { itens, indice, titulo } = lightbox;
+    const item = itens[indice];
+    const img = $('#lb-img');
+    img.src = item.src;
+    img.alt = item.alt || titulo || 'Foto da Arca de Noé';
+    $('#lb-titulo').textContent = item.titulo || titulo || '';
+    $('#lb-legenda').textContent = item.legenda || '';
+    $('#lb-contador').textContent = itens.length > 1 ? `${indice + 1} / ${itens.length}` : '';
+    $('#lb-prev').hidden = itens.length < 2;
+    $('#lb-next').hidden = itens.length < 2;
+}
+
+function moverLightbox(passo) {
+    const total = lightbox.itens.length;
+    if (total < 2) return;
+    lightbox.indice = (lightbox.indice + passo + total) % total;
+    mostrarFotoLightbox();
+}
+
+function iniciarLightbox() {
+    const dialogo = $('#dlg-lightbox');
+    $('#lb-fechar').addEventListener('click', () => dialogo.close());
+    $('#lb-prev').addEventListener('click', () => moverLightbox(-1));
+    $('#lb-next').addEventListener('click', () => moverLightbox(1));
+    dialogo.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') moverLightbox(-1);
+        if (e.key === 'ArrowRight') moverLightbox(1);
+    });
+    dialogo.addEventListener('close', () => { $('#lb-img').removeAttribute('src'); });
+
+    // Gesto de arrastar no celular
+    let inicioX = null;
+    dialogo.addEventListener('touchstart', (e) => { inicioX = e.changedTouches[0].clientX; }, { passive: true });
+    dialogo.addEventListener('touchend', (e) => {
+        if (inicioX === null) return;
+        const dx = e.changedTouches[0].clientX - inicioX;
+        inicioX = null;
+        if (Math.abs(dx) > 55) moverLightbox(dx < 0 ? 1 : -1);
+    }, { passive: true });
+
+    // Galeria estática de resgates
+    const galeria = $('#galeria-resgates');
+    if (galeria) {
+        const botoes = $$('.photo-btn', galeria);
+        const itens = botoes.map((b) => ({ src: b.dataset.full, alt: $('img', b).alt, legenda: b.dataset.legenda || '' }));
+        botoes.forEach((botao, i) => botao.addEventListener('click', () => abrirLightbox(itens, i, 'Resgates da Arca de Noé')));
+    }
+}
+
+/* ------------------------------------------------------------------ trilhos (carrosséis) */
+function iniciarTrilho(trilho) {
+    const faixa = $('.rail-track', trilho);
+    const anterior = $('.rail-prev', trilho);
+    const proximo = $('.rail-next', trilho);
+    if (!faixa) return;
+
+    let agendado = false;
+    const atualizar = () => {
+        agendado = false;
+        const max = faixa.scrollWidth - faixa.clientWidth;
+        trilho.classList.toggle('no-overflow', max <= 4);
+        if (anterior) anterior.disabled = faixa.scrollLeft <= 4;
+        if (proximo) proximo.disabled = faixa.scrollLeft >= max - 4;
+    };
+    const agendar = () => { if (!agendado) { agendado = true; requestAnimationFrame(atualizar); } };
+
+    const passo = () => Math.max(faixa.clientWidth * 0.85, 240);
+    if (anterior) anterior.addEventListener('click', () => faixa.scrollBy({ left: -passo(), behavior: 'smooth' }));
+    if (proximo) proximo.addEventListener('click', () => faixa.scrollBy({ left: passo(), behavior: 'smooth' }));
+
+    // Setas do teclado quando a faixa está em foco
+    faixa.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') { e.preventDefault(); faixa.scrollBy({ left: passo(), behavior: 'smooth' }); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); faixa.scrollBy({ left: -passo(), behavior: 'smooth' }); }
+    });
+
+    faixa.addEventListener('scroll', agendar, { passive: true });
+    window.addEventListener('resize', agendar);
+    if ('ResizeObserver' in window) new ResizeObserver(agendar).observe(faixa);
+    new MutationObserver(agendar).observe(faixa, { childList: true, subtree: true });
+    faixa.addEventListener('load', agendar, true); // imagens que terminam de carregar mudam a largura
+    agendar();
+}
+
+/* ------------------------------------------------------------------ cabeçalho, menu e seção ativa */
+function iniciarCabecalho() {
+    const cabecalho = $('.site-header');
+    const menu = $('#menu');
+    const burger = $('#btn-menu');
+
+    const aoRolar = () => cabecalho.classList.toggle('is-scrolled', window.scrollY > 12);
+    aoRolar();
+    window.addEventListener('scroll', aoRolar, { passive: true });
+
+    const fecharMenu = () => {
+        menu.classList.remove('is-open');
+        burger.setAttribute('aria-expanded', 'false');
+        burger.setAttribute('aria-label', 'Abrir menu');
+    };
+    burger.addEventListener('click', () => {
+        const abrir = !menu.classList.contains('is-open');
+        menu.classList.toggle('is-open', abrir);
+        burger.setAttribute('aria-expanded', String(abrir));
+        burger.setAttribute('aria-label', abrir ? 'Fechar menu' : 'Abrir menu');
+    });
+    $$('a', menu).forEach((a) => a.addEventListener('click', fecharMenu));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMenu(); });
+    document.addEventListener('click', (e) => {
+        if (menu.classList.contains('is-open') && !menu.contains(e.target) && !burger.contains(e.target)) fecharMenu();
+    });
+
+    // Destaca no menu a seção que está na tela
+    const links = $$('a[href^="#"]', menu).filter((a) => a.id !== 'btn-login-nav');
+    const secoes = links.map((a) => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
+    if ('IntersectionObserver' in window && secoes.length) {
+        const observador = new IntersectionObserver((entradas) => {
+            entradas.forEach((entrada) => {
+                if (!entrada.isIntersecting) return;
+                links.forEach((a) => {
+                    if (a.getAttribute('href') === `#${entrada.target.id}`) a.setAttribute('aria-current', 'true');
+                    else a.removeAttribute('aria-current');
+                });
+            });
+        }, { rootMargin: '-45% 0px -50% 0px' });
+        secoes.forEach((s) => observador.observe(s));
+    }
+}
+
+function iniciarRevelar() {
+    const itens = $$('[data-reveal]');
+    if (reduzirMovimento || !('IntersectionObserver' in window)) {
+        itens.forEach((i) => i.classList.add('is-visible'));
         return;
     }
+    const observador = new IntersectionObserver((entradas) => {
+        entradas.forEach((entrada) => {
+            if (entrada.isIntersecting) {
+                entrada.target.classList.add('is-visible');
+                observador.unobserve(entrada.target);
+            }
+        });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    itens.forEach((i) => observador.observe(i));
+}
 
-    const chave = chavePix.textContent.trim();
+/* ------------------------------------------------------------------ texto "digitado" da introdução */
+function iniciarDigitacao() {
+    const paragrafo = $('#texto-animado');
+    if (!paragrafo) return;
+    const fonte = $('.typed-sr', paragrafo);
+    const fantasma = $('.typed-ghost', paragrafo);
+    const agora = $('.typed-now', paragrafo);
+    if (!fonte || !fantasma || !agora) return;
 
+    const texto = fonte.textContent.replace(/\s+/g, ' ').trim();
+    fantasma.textContent = texto;           // reserva o espaço final: o texto não "empurra" a página enquanto digita
+    const concluir = () => { agora.textContent = texto; paragrafo.classList.add('is-done'); };
+
+    if (reduzirMovimento) { concluir(); return; }
+
+    const MS_POR_LETRA = 20;
+    let inicio = null;
+    let ativo = true;
+    const passo = (t) => {
+        if (!ativo) return;
+        if (inicio === null) inicio = t;
+        const letras = Math.min(texto.length, Math.floor((t - inicio) / MS_POR_LETRA));
+        agora.textContent = texto.slice(0, letras);
+        if (letras < texto.length) requestAnimationFrame(passo);
+        else paragrafo.classList.add('is-done');
+    };
+    // Clique no texto mostra tudo de uma vez
+    paragrafo.addEventListener('click', () => { ativo = false; concluir(); });
+
+    const comecar = () => requestAnimationFrame(passo);
+    if ('IntersectionObserver' in window) {
+        const observador = new IntersectionObserver((entradas) => {
+            if (entradas.some((e) => e.isIntersecting)) { observador.disconnect(); comecar(); }
+        });
+        observador.observe(paragrafo);
+    } else {
+        comecar();
+    }
+}
+
+/* ------------------------------------------------------------------ Pix */
+async function copiarChavePix() {
+    const chave = $('#chave-pix');
+    const status = $('#pix-copy-status');
+    if (!chave || !status) return;
+    const texto = chave.textContent.trim();
     try {
         if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(chave);
+            await navigator.clipboard.writeText(texto);
         } else {
-            const campoTemporario = document.createElement('textarea');
-            campoTemporario.value = chave;
-            campoTemporario.setAttribute('readonly', '');
-            campoTemporario.style.position = 'fixed';
-            campoTemporario.style.opacity = '0';
-            document.body.appendChild(campoTemporario);
+            const campo = document.createElement('textarea');
+            campo.value = texto;
+            campo.setAttribute('readonly', '');
+            campo.style.cssText = 'position:fixed;opacity:0';
+            document.body.appendChild(campo);
             try {
-                campoTemporario.select();
-
-                if (!document.execCommand('copy')) {
-                    throw new Error('Não foi possível copiar a chave Pix.');
-                }
+                campo.select();
+                if (!document.execCommand('copy')) throw new Error('copy');
             } finally {
-                campoTemporario.remove();
+                campo.remove();
             }
         }
-
         status.textContent = 'Chave Pix copiada!';
-        window.setTimeout(() => {
-            status.textContent = '';
-        }, 3000);
-    } catch (error) {
-        console.error('Erro ao copiar a chave Pix:', error);
+        setTimeout(() => { status.textContent = ''; }, 3500);
+    } catch (erro) {
+        console.error('Erro ao copiar a chave Pix:', erro);
+        status.style.color = '#ff9aa6';
         status.textContent = 'Não foi possível copiar. Selecione a chave manualmente.';
     }
 }
 
+/* ------------------------------------------------------------------ animais (adoção / apadrinhamento) */
+const estado = { animais: [] };
 
+function cartaoAnimal(animal, modo) {
+    const pront = animal.prontuario || {};
+    const nome = nomeBonito(animal.nome) || 'Sem nome';
+    const vacinas = Array.isArray(pront.vacinas) && pront.vacinas.length ? pront.vacinas.join(', ') : '';
+    const linhas = [
+        pront.dataEntrada ? `<li><i data-lucide="calendar"></i><span>No abrigo desde ${esc(dataBR(pront.dataEntrada))}</span></li>` : '',
+        pront.idade ? `<li><i data-lucide="cake-slice"></i><span>${esc(pront.idade)}</span></li>` : '',
+        vacinas ? `<li><i data-lucide="syringe"></i><span>${esc(vacinas)}</span></li>` : ''
+    ].join('');
+    const adotar = modo === 'adocao';
+    return `
+        <article class="card card--animal">
+            <button type="button" class="card-photo" data-act="ampliar" data-id="${esc(animal.id)}" aria-label="Ampliar foto de ${esc(nome)}">
+                <img src="${esc(imgSegura(animal.foto))}" alt="${esc(nome)}, animal disponível para ${adotar ? 'adoção' : 'apadrinhamento'}" loading="lazy" decoding="async">
+            </button>
+            <div class="card-body">
+                <h3>${esc(nome)}</h3>
+                ${linhas ? `<ul class="card-meta">${linhas}</ul>` : ''}
+                <button type="button" class="btn ${adotar ? 'btn-primary' : 'btn-amber'}" data-act="${adotar ? 'adotar' : 'apadrinhar'}" data-id="${esc(animal.id)}">
+                    <i data-lucide="${adotar ? 'heart' : 'hand-heart'}"></i> ${adotar ? 'Adotar' : 'Apadrinhar'} ${esc(nome)}
+                </button>
+            </div>
+        </article>`;
+}
 
-document.addEventListener('input', function (event) {
-    const elemento = event.target;
-
-    if (elemento.tagName === 'INPUT' || elemento.tagName === 'TEXTAREA') {
-
-        // Ignora arquivos, senhas, e-mails e a classe de exceção
-        if (elemento.type === 'file' ||
-            elemento.type === 'password' ||
-            elemento.type === 'email' ||
-            elemento.classList.contains('ignorar-maiusculo')) {
-            return;
-        }
-
-        const tiposValidos = ['text', 'search', 'url', 'tel'];
-        if (elemento.tagName === 'TEXTAREA' || tiposValidos.includes(elemento.type)) {
-
-            const start = elemento.selectionStart;
-            const end = elemento.selectionEnd;
-
-            elemento.value = elemento.value.toUpperCase();
-
-            elemento.setSelectionRange(start, end);
-        }
+function renderizarAnimais() {
+    const listaAdocao = $('#lista-adocao');
+    const listaApadrinhe = $('#lista-apadrinhe');
+    const animais = estado.animais;
+    if (!animais.length) {
+        const vazio = estadoVazio('Nenhum animal disponível no momento', 'Volte em breve: novos amigos chegam sempre. Enquanto isso, você pode ajudar com uma doação.');
+        listaAdocao.innerHTML = vazio;
+        listaApadrinhe.innerHTML = vazio;
+    } else {
+        listaAdocao.innerHTML = animais.map((a) => cartaoAnimal(a, 'adocao')).join('');
+        listaApadrinhe.innerHTML = animais.map((a) => cartaoAnimal(a, 'apadrinhe')).join('');
     }
+    icones();
+}
 
-    const formAdocao = document.querySelector('.form-adocao form');
-    if (formAdocao) {
-        formAdocao.addEventListener('submit', (e) => enviarSolicitacao(e, 'Adoção'));
+async function carregarAnimais() {
+    try {
+        const lista = await buscarJson('/animal');
+        estado.animais = (Array.isArray(lista) ? lista : []).filter((a) => a && a.disponivel !== false);
+        renderizarAnimais();
+    } catch (erro) {
+        console.error('Erro ao carregar animais:', erro);
+        estadoErro($('#lista-adocao'), carregarAnimais);
+        estadoErro($('#lista-apadrinhe'), carregarAnimais);
     }
+}
 
-    // Adiciona o ouvinte para o formulário de APADRINHAMENTO
-    const formApadrinha = document.querySelector('.form-apadrinha form');
-    if (formApadrinha) {
-        formApadrinha.addEventListener('submit', (e) => enviarSolicitacao(e, 'Apadrinhamento'));
-    }
-});
-
-
-
-document.addEventListener('DOMContentLoaded', () => {
-
-
-
-    carregarAnimaisPublico()
-    carregarDiaADia();
-
-    carregarEstrelinhas();
-
-    const botaoCopiarPix = document.getElementById('btn-copiar-pix');
-    if (botaoCopiarPix) {
-        botaoCopiarPix.addEventListener('click', copiarChave);
-    }
-
-
-
-
-    const carousels = document.querySelectorAll('.carousel');
-
-    carousels.forEach(carousel => {
-        const items = carousel.querySelectorAll('.carousel-item');
-        const btnPrev = carousel.querySelector('.prev');
-        const btnNext = carousel.querySelector('.next');
-
-        let currentIndex = 0;
-
-        function updateCarousel(newIndex) {
-            items[currentIndex].classList.remove('active');
-            currentIndex = (newIndex + items.length) % items.length;
-            items[currentIndex].classList.add('active');
-        }
-
-        if (btnPrev && btnNext) {
-            btnPrev.addEventListener('click', () => {
-                updateCarousel(currentIndex - 1);
-            });
-
-            btnNext.addEventListener('click', () => {
-                updateCarousel(currentIndex + 1);
-            });
-        }
-    });
-
-    const netflixCarousels = document.querySelectorAll('.carousel-netflix');
-
-    netflixCarousels.forEach(carousel => {
-        const track = carousel.querySelector('.carousel-track');
-        const btnPrev = carousel.querySelector('.prev-netflix');
-        const btnNext = carousel.querySelector('.next-netflix');
-
-        if (btnPrev && btnNext) {
-            btnPrev.addEventListener('click', () => {
-                track.scrollBy({ left: -340, behavior: 'smooth' });
-            });
-
-            btnNext.addEventListener('click', () => {
-                track.scrollBy({ left: 340, behavior: 'smooth' });
-            });
-        }
-    });
-
-    const botoesAdotar = document.querySelectorAll('.btn-adotar');
-    const botoesApadrinhar = document.querySelectorAll('.btn-apadrinhar');
-    const formAdocao = document.querySelector('.form-adocao');
-    const formApadrinha = document.querySelector('.form-apadrinha');
-
-    // Seletores específicos para cada formulário
-    const selectAnimalAdocao = document.getElementById('animal-adocao');
-    const selectAnimalApadrinha = document.getElementById('animal-apadrinha');
-    const btnFecharAdocao = document.getElementById('fechar-adocao');
-    const btnFecharApadrinha = document.getElementById('fechar-apadrinha');
-
-    // Lógica de Adoção
-    botoesAdotar.forEach(botao => {
-        botao.addEventListener('click', (evento) => {
-            const cartao = evento.target.closest('.card-animal');
-            const nomeAnimal = cartao.querySelector('h3').innerText.toLowerCase();
-
-            if (selectAnimalAdocao) {
-                Array.from(selectAnimalAdocao.options).forEach((opcao, index) => {
-                    if (opcao.text.toLowerCase() === nomeAnimal) {
-                        selectAnimalAdocao.selectedIndex = index;
-                    }
-                });
-            }
-
-            formAdocao.classList.remove('hide');
-            formAdocao.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-    });
-
-    if (btnFecharAdocao) {
-        btnFecharAdocao.addEventListener('click', () => {
-            formAdocao.classList.add('hide');
-        });
-    }
-
-    // Lógica de Apadrinhamento
-    botoesApadrinhar.forEach(botao => {
-        botao.addEventListener('click', (evento) => {
-            const cartao = evento.target.closest('.card-animal');
-            const nomeAnimal = cartao.querySelector('h3').innerText.toLowerCase();
-
-            if (selectAnimalApadrinha) {
-                Array.from(selectAnimalApadrinha.options).forEach((opcao, index) => {
-                    if (opcao.text.toLowerCase() === nomeAnimal) {
-                        selectAnimalApadrinha.selectedIndex = index;
-                    }
-                });
-            }
-            formApadrinha.classList.remove('hide');
-            formApadrinha.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-    });
-
-    if (btnFecharApadrinha) {
-        btnFecharApadrinha.addEventListener('click', () => {
-            formApadrinha.classList.add('hide');
-        });
-    }
-
-
-
-    const linkGerencia = document.getElementById('btn-login-nav');
-    const modalLogin = document.getElementById('modal-login');
-    const btnFecharLogin = document.getElementById('fechar-login');
-    const formAcessoAdmin = document.getElementById('form-acesso-admin');
-
-    if (linkGerencia) {
-        linkGerencia.addEventListener('click', (evento) => {
-            evento.preventDefault();
-            modalLogin.classList.remove('hide');
-            document.body.classList.add('no-scroll');
-        });
-    }
-
-    if (btnFecharLogin) {
-        btnFecharLogin.addEventListener('click', () => {
-            modalLogin.classList.add('hide');
-            document.body.classList.remove('no-scroll');
-        });
-    }
-
-    if (formAcessoAdmin) {
-        formAcessoAdmin.addEventListener('submit', (evento) => {
-            evento.preventDefault();
-            entrar();
-        });
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-        const navButtons = document.querySelectorAll('.nav-btn');
-        const dashCards = document.querySelectorAll('.dash-card');
-        const botoesVoltar = document.querySelectorAll('.btn-voltar-dash');
-        const sections = document.querySelectorAll('.admin-section');
-
-        function alternarSecao(targetId) {
-            navButtons.forEach(btn => {
-                if (btn.getAttribute('data-target') === targetId) {
-                    btn.classList.add('active');
-                } else {
-                    btn.classList.remove('active');
-                }
-            });
-
-            sections.forEach(sec => sec.classList.add('hide'));
-
-            const targetSection = document.getElementById(targetId);
-            if (targetSection) {
-                targetSection.classList.remove('hide');
-            }
-        }
-
-        navButtons.forEach(button => {
-            button.addEventListener('click', () => {
-                alternarSecao(button.getAttribute('data-target'));
-            });
-        });
-
-        dashCards.forEach(card => {
-            card.addEventListener('click', () => {
-                alternarSecao(card.getAttribute('data-target'));
-            });
-        });
-
-        botoesVoltar.forEach(botao => {
-            botao.addEventListener('click', () => {
-                alternarSecao('dashboard');
-            });
-        });
-    });
-
-    // ==========================================
-    // MODAL DE AMPLIAÇÃO DE IMAGEM DO ANIMAL (CORRIGIDO)
-    // ==========================================
-    const imagensCards = document.querySelectorAll('.card-animal img');
-    const modalImagemAnimal = document.getElementById('modal-imagem-animal');
-    const imgAmpliada = document.getElementById('img-ampliada');
-    const tituloModalAnimal = document.getElementById('titulo-modal-animal');
-    const btnFecharModalImagem = document.getElementById('fechar-modal-imagem');
-
-    if (modalImagemAnimal && imgAmpliada) {
-        imagensCards.forEach(imagem => {
-            imagem.style.cursor = 'pointer';
-
-            // Removemos eventos antigos duplicados para evitar conflitos
-            imagem.replaceWith(imagem.cloneNode(true));
-        });
-
-        // Reatribui os ouvintes aos novos elementos limpos
-        document.querySelectorAll('.card-animal img').forEach(imagem => {
-            imagem.style.cursor = 'pointer';
-            imagem.addEventListener('click', (evento) => {
-                const cartao = evento.target.closest('.card-animal');
-                if (cartao) {
-                    const h3 = cartao.querySelector('h3');
-                    const nomeAnimal = h3 ? h3.innerText : 'Animal';
-
-                    // Usa diretamente a propriedade src da imagem clicada
-                    imgAmpliada.src = imagem.src;
-                    tituloModalAnimal.innerText = nomeAnimal;
-
-                    modalImagemAnimal.classList.remove('hide');
-                    document.body.classList.add('no-scroll');
-                }
-            });
-        });
-
-        if (btnFecharModalImagem) {
-            btnFecharModalImagem.addEventListener('click', () => {
-                modalImagemAnimal.classList.add('hide');
-                document.body.classList.remove('no-scroll');
-            });
-        }
-
-        modalImagemAnimal.addEventListener('click', (evento) => {
-            if (evento.target === modalImagemAnimal) {
-                modalImagemAnimal.classList.add('hide');
-                document.body.classList.remove('no-scroll');
-            }
-        });
-    }
-
-    //TEXTO ANIMADO
-
-    const elemento = document.getElementById('texto-animado');
-    const textoCompleto = elemento.getAttribute('data-text');
-    elemento.textContent = '';
-
-    // Função que digita letra por letra
-    function digitar(elemento, texto, index = 0) {
-        if (index < texto.length) {
-            elemento.textContent += texto.charAt(index);
-            setTimeout(() => digitar(elemento, texto, index + 1), 20); //controle por MS
-        }
-    }
-
-    const observador = new IntersectionObserver((entradas) => {
-        entradas.forEach(entrada => {
-            if (entrada.isIntersecting) {
-                digitar(elemento, textoCompleto);
-                observador.disconnect(); // Para de observar depois que digita a primeira vez
+function iniciarCliqueAnimais() {
+    ['#lista-adocao', '#lista-apadrinhe'].forEach((seletor) => {
+        $(seletor).addEventListener('click', (e) => {
+            const alvo = e.target.closest('[data-act]');
+            if (!alvo) return;
+            const animal = estado.animais.find((a) => String(a.id) === alvo.dataset.id);
+            if (!animal) return;
+            const acao = alvo.dataset.act;
+            if (acao === 'ampliar') {
+                abrirLightbox([{ src: imgSegura(animal.foto), alt: nomeBonito(animal.nome) }], 0, nomeBonito(animal.nome));
+            } else {
+                abrirSolicitacao(acao === 'adotar' ? 'Adoção' : 'Apadrinhamento', animal.id);
             }
         });
     });
+}
 
-    observador.observe(elemento);
+/* ------------------------------------------------------------------ solicitações */
+let tipoSolicitacao = 'Adoção';
 
+function abrirSolicitacao(tipo, animalId) {
+    tipoSolicitacao = tipo;
+    const dialogo = $('#dlg-solicitacao');
+    const adocao = tipo === 'Adoção';
+    $('#sol-titulo').textContent = adocao ? 'Formulário de Adoção' : 'Formulário de Apadrinhamento';
+    $('#sol-lead').textContent = 'Preencha os dados abaixo e entraremos em contato.';
+    $('#sol-sucesso-texto').textContent = adocao
+        ? 'Recebemos seu interesse em adotar. Entraremos em contato em breve para conversar com você.'
+        : 'Recebemos seu pedido de apadrinhamento. Entraremos em contato em breve para explicar como ajudar.';
 
+    const seletor = $('#sol-animal');
+    seletor.innerHTML = '<option value="">Selecione...</option>' +
+        estado.animais.map((a) => `<option value="${esc(a.id)}">${esc(nomeBonito(a.nome))}</option>`).join('');
+    seletor.value = animalId != null ? String(animalId) : '';
 
-});
+    $('#form-solicitacao').hidden = false;
+    $('#sol-sucesso').hidden = true;
+    $('#sol-msg').textContent = '';
+    abrirDialogo(dialogo);
+    icones();
+    setTimeout(() => $('#sol-nome').focus(), 60);
+}
 
-async function entrar() {
-    const nome = document.getElementById("admin-user").value.trim();
-    const senha = document.getElementById("admin-pass").value.trim();
-    const mensagemErro = document.getElementById("erro");
-    mensagemErro.textContent = "";
+function mascararTelefone(campo) {
+    const d = campo.value.replace(/\D/g, '').slice(0, 11);
+    let r = d;
+    if (d.length > 10) r = `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+    else if (d.length > 6) r = `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+    else if (d.length > 2) r = `(${d.slice(0, 2)}) ${d.slice(2)}`;
+    else if (d.length) r = `(${d}`;
+    campo.value = r;
+}
+
+async function enviarSolicitacao(evento) {
+    evento.preventDefault();
+    const form = evento.currentTarget;
+    const botao = $('#sol-enviar');
+    const msg = $('#sol-msg');
+    if (botao.disabled) return;
+    msg.textContent = '';
+
+    const nome = $('#sol-nome').value.trim();
+    const email = $('#sol-email').value.trim();
+    const telefone = $('#sol-telefone').value.trim();
+    const animalId = $('#sol-animal').value;
+
+    if (!animalId) { msg.textContent = 'Selecione o animal desejado na lista.'; return; }
+    if (nome.length < 3) { msg.textContent = 'Informe seu nome completo.'; return; }
+    if (telefone.replace(/\D/g, '').length < 10) { msg.textContent = 'Informe um WhatsApp válido, com DDD.'; return; }
+
+    botao.disabled = true;
+    const rotuloOriginal = botao.innerHTML;
+    botao.textContent = 'Enviando...';
 
     try {
-        const resposta = await fetch(`${API_URL}/usuarios/login`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ nome: nome, senha: senha })
+        const resposta = await fetch(`${API_URL}/animal/solicitacao/${encodeURIComponent(animalId)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nome, email, telefone, tipo: tipoSolicitacao })
         });
-
-        if (resposta.status === 200) {
-            const data = await resposta.json();
-            if (data.token) localStorage.setItem('jwt_token', data.token);
-            if (data.nome) {
-                localStorage.setItem('nome', data.nome);
-            }
-            if (data.cargo) localStorage.setItem('cargo', data.cargo);
-            if (data.id) localStorage.setItem('usuario.id', data.id);
-            window.location.href = 'admin.html'
-
-
+        if (resposta.ok) {
+            form.reset();
+            form.hidden = true;
+            $('#sol-sucesso').hidden = false;
+            icones();
+        } else if (resposta.status === 404) {
+            msg.textContent = 'Este animal não está mais disponível. Escolha outro na lista.';
+        } else if (resposta.status === 409) {
+            msg.textContent = 'Já recebemos um pedido seu com este e-mail para este animal. Em breve entraremos em contato!';
+        } else if (resposta.status === 400) {
+            msg.textContent = 'Confira os dados informados (nome, e-mail e WhatsApp com DDD) e tente de novo.';
         } else {
-            mensagemErro.textContent = "Usuário ou senha incorretos!";
+            msg.textContent = 'Não foi possível enviar agora. Tente novamente em instantes.';
         }
     } catch (erro) {
-        console.error("Erro na requisição:", erro);
-        mensagemErro.textContent = "Erro ao conectar com o servidor. Tente novamente.";
+        console.error('Erro ao enviar solicitação:', erro);
+        msg.textContent = 'Sem conexão com o servidor. Verifique a internet e tente de novo.';
+    } finally {
+        botao.disabled = false;
+        botao.innerHTML = rotuloOriginal;
+        icones();
     }
+}
+
+function iniciarFormularioSolicitacao() {
+    const form = $('#form-solicitacao');
+    form.addEventListener('submit', enviarSolicitacao);
+    $('#sol-telefone').addEventListener('input', (e) => mascararTelefone(e.target));
+    // O cadastro da associação é em maiúsculas (igual ao painel): só o nome é convertido
+    $('#sol-nome').addEventListener('input', (e) => {
+        const campo = e.target;
+        const ini = campo.selectionStart;
+        const fim = campo.selectionEnd;
+        campo.value = campo.value.toUpperCase();
+        campo.setSelectionRange(ini, fim);
+    });
+}
+
+/* ------------------------------------------------------------------ dia-a-dia */
+function fotosDoPost(post) {
+    if (Array.isArray(post.foto)) return post.foto.map(imgSegura).filter((f) => f !== PLACEHOLDER);
+    if (typeof post.foto === 'string' && post.foto && post.foto !== 'null') return [imgSegura(post.foto)];
+    return [];
 }
 
 async function carregarDiaADia() {
+    const container = $('#dia-a-dia-dinamico');
     try {
-        const response = await fetch(`${API_URL}/diario`);
-
-        if (response.ok) {
-            const diarios = await response.json();
-            renderizarCarrosselDiaADia(diarios);
-        } else {
-            console.error('Erro ao buscar publicações do Dia-a-Dia.');
+        const lista = await buscarJson('/diario');
+        const posts = (Array.isArray(lista) ? lista : []).slice().sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+        if (!posts.length) {
+            container.innerHTML = estadoVazio('Nenhuma atualização recente', 'Em breve compartilharemos a rotina do abrigo por aqui.');
+            return;
         }
-    } catch (error) {
-        console.error('Erro de conexão com a API:', error);
+        container.innerHTML = posts.map((post, i) => {
+            const fotos = fotosDoPost(post);
+            const capa = fotos[0] || PLACEHOLDER;
+            const data = dataBR(post.data);
+            return `
+            <article class="card card--post">
+                <button type="button" class="card-photo" data-post="${i}" aria-label="Abrir publicação${data ? ' de ' + esc(data) : ''}">
+                    <img src="${esc(capa)}" alt="Rotina no abrigo${data ? ' em ' + esc(data) : ''}" loading="lazy" decoding="async">
+                    ${fotos.length > 1 ? `<span class="card-badge"><i data-lucide="images"></i> ${fotos.length} fotos</span>` : ''}
+                </button>
+                <div class="card-body">
+                    ${data ? `<span class="card-date">${esc(data)}</span>` : ''}
+                    <p class="card-text">${esc(post.descricao || 'Rotina de amor no abrigo.')}</p>
+                </div>
+            </article>`;
+        }).join('');
+        icones();
+
+        container.onclick = (e) => {
+            const botao = e.target.closest('[data-post]');
+            if (!botao) return;
+            const post = posts[Number(botao.dataset.post)];
+            const fotos = fotosDoPost(post);
+            if (!fotos.length) return;
+            const data = dataBR(post.data);
+            abrirLightbox(
+                fotos.map((src, n) => ({ src, alt: `Foto ${n + 1} do dia a dia`, legenda: post.descricao || '' })),
+                0,
+                data ? `Dia-a-dia · ${data}` : 'Dia-a-dia no abrigo'
+            );
+        };
+    } catch (erro) {
+        console.error('Erro ao carregar o dia-a-dia:', erro);
+        estadoErro(container, carregarDiaADia);
     }
 }
 
-// Substitui a função antiga do carrossel por esta que é universal
-function configurarCarrossel(idCarrossel) {
-    const carousel = document.getElementById(idCarrossel);
-    if (!carousel) return;
-
-    const btnPrev = carousel.querySelector('.prev');
-    const btnNext = carousel.querySelector('.next');
-
-    if (btnPrev) {
-        btnPrev.onclick = () => moverCarrossel(-1, idCarrossel);
-    }
-    if (btnNext) {
-        btnNext.onclick = () => moverCarrossel(1, idCarrossel);
-    }
-}
-
-function moverCarrossel(direcao, idCarrossel) {
-    // Procura os itens APENAS dentro do carrossel em que o utilizador clicou
-    const items = document.querySelectorAll(`#${idCarrossel} .carousel-item`);
-    if (items.length === 0) return;
-
-    let indexAtivo = Array.from(items).findIndex(item => item.classList.contains('active'));
-    if (indexAtivo === -1) indexAtivo = 0;
-    
-    items[indexAtivo].classList.remove('active');
-    
-    let novoIndex = indexAtivo + direcao;
-    
-    if (novoIndex < 0) novoIndex = items.length - 1;
-    if (novoIndex >= items.length) novoIndex = 0;
-    
-    items[novoIndex].classList.add('active');
-}
-
-// ==========================================
-// RENDERIZAR E ABRIR MODAL DO DIA-A-DIA
-// ==========================================
-// Substitua APENAS esta função existente em script.js
-function renderizarCarrosselDiaADia(diarios) {
-    const carousel = document.getElementById('dia-a-dia-dinamico');
-    if (!carousel) return;
-
-    const btnPrev = carousel.querySelector('.prev');
-    const btnNext = carousel.querySelector('.next');
-
-    carousel.innerHTML = '';
-
-    if (diarios.length === 0) {
-        carousel.innerHTML = '<p style="color: var(--cor-texto-claro); text-align: center; padding: 2rem;">Nenhuma atualização recente no momento.</p>';
-        return;
-    }
-
-    diarios.forEach((post, index) => {
-        const div = document.createElement('div');
-        div.className = `carousel-item ${index === 0 ? 'active' : ''}`;
-        div.style.cursor = 'pointer';
-
-        // Pega a primeira foto para a capa (seja array ou string legada)
-        let imgSrc = 'assets/imgs/default-placeholder.jpeg';
-        let qtdFotos = 1;
-
-        if (Array.isArray(post.foto) && post.foto.length > 0) {
-            imgSrc = post.foto[0];
-            qtdFotos = post.foto.length;
-        } else if (typeof post.foto === 'string' && post.foto !== 'null') {
-            imgSrc = post.foto;
-        }
-
-        div.innerHTML = `
-            <div style="position: relative; width: 100%;">
-                <img src="${imgSrc}" alt="${post.data || 'Dia-a-dia'}">
-                ${qtdFotos > 1 ? `<span style="position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.75); color: #fff; padding: 4px 10px; border-radius: 12px; font-size: 0.8rem;"><i class="fas fa-images"></i> ${qtdFotos} fotos</span>` : ''}
-            </div>
-            <p>${post.descricao || 'Rotina de amor no abrigo.'}</p>
-        `;
-
-        // Clique no post abre o modal com o carrossel completo
-        div.addEventListener('click', (e) => {
-            if (e.target.classList.contains('prev') || e.target.classList.contains('next')) return;
-            abrirModalDiario(post);
-        });
-
-        carousel.appendChild(div);
-    });
-
-    if (diarios.length > 1) {
-        if (btnPrev) carousel.appendChild(btnPrev);
-        if (btnNext) carousel.appendChild(btnNext);
-        ativarNavegacaoCarrossel(carousel);
-    }
-}
-
-
-function abrirModalDiario(post) {
-    const modal = document.getElementById('modal-diario-carrossel');
-    const titulo = document.getElementById('titulo-modal-diario');
-    const descricao = document.getElementById('descricao-modal-diario');
-    const containerItens = document.getElementById('container-itens-modal-diario');
-    const carrossel = document.getElementById('carrossel-modal-diario');
-
-    if (!modal || !containerItens) return;
-
-    titulo.innerText = `Rotina - ${post.data || ''}`;
-    descricao.innerText = post.descricao || '';
-
-    // Normaliza a lista de fotos (garante array)
-    let fotos = [];
-    if (Array.isArray(post.foto) && post.foto.length > 0) {
-        fotos = post.foto;
-    } else if (typeof post.foto === 'string' && post.foto !== 'null') {
-        fotos = [post.foto];
-    } else {
-        fotos = ['assets/imgs/default-placeholder.jpeg'];
-    }
-
-    containerItens.innerHTML = '';
-
-    // Cria as fotos no carrossel do modal
-    fotos.forEach((fotoSrc, index) => {
-        const itemDiv = document.createElement('div');
-        itemDiv.className = `carousel-item ${index === 0 ? 'active' : ''}`;
-        itemDiv.innerHTML = `<img src="${fotoSrc}" alt="Foto ${index + 1}" style="max-height: 400px; width: 100%; object-fit: contain; border-radius: 8px;">`;
-        containerItens.appendChild(itemDiv);
-    });
-
-    // Ativa navegação do carrossel do modal
-    if (fotos.length > 1) {
-        configurarCarrossel('carrossel-modal-diario');
-    }
-
-    modal.classList.remove('hide');
-    document.body.classList.add('no-scroll');
-}
-
-// Fechamento do Modal do Dia-a-Dia
-document.addEventListener('DOMContentLoaded', () => {
-    const btnFecharModalDiario = document.getElementById('fechar-modal-diario');
-    const modalDiarioCarrossel = document.getElementById('modal-diario-carrossel');
-
-    if (btnFecharModalDiario && modalDiarioCarrossel) {
-        btnFecharModalDiario.addEventListener('click', () => {
-            modalDiarioCarrossel.classList.add('hide');
-            document.body.classList.remove('no-scroll');
-        });
-
-        modalDiarioCarrossel.addEventListener('click', (e) => {
-            if (e.target === modalDiarioCarrossel) {
-                modalDiarioCarrossel.classList.add('hide');
-                document.body.classList.remove('no-scroll');
-            }
-        });
-    }
-});
-
-function ativarNavegacaoCarrossel(carousel) {
-    const items = carousel.querySelectorAll('.carousel-item');
-    const btnPrev = carousel.querySelector('.prev');
-    const btnNext = carousel.querySelector('.next');
-    let currentIndex = 0;
-
-
-    const newPrev = btnPrev.cloneNode(true);
-    const newNext = btnNext.cloneNode(true);
-    btnPrev.replaceWith(newPrev);
-    btnNext.replaceWith(newNext);
-
-
-    newPrev.addEventListener('click', () => {
-        items[currentIndex].classList.remove('active');
-        currentIndex = (currentIndex === 0) ? items.length - 1 : currentIndex - 1;
-        items[currentIndex].classList.add('active');
-    });
-
-
-    newNext.addEventListener('click', () => {
-        items[currentIndex].classList.remove('active');
-        currentIndex = (currentIndex === items.length - 1) ? 0 : currentIndex + 1;
-        items[currentIndex].classList.add('active');
-    });
-}
-
-// ==========================================
-// CARREGAR ANIMAIS NA LANDING PAGE
-// ==========================================
-async function carregarAnimaisPublico() {
+/* ------------------------------------------------------------------ estrelinhas */
+async function carregarEstrelinhas() {
+    const container = $('#estrelinhas-dinamico');
     try {
-        // Faz a requisição pública (sem fetchAutenticado)
-        const response = await fetch(`${API_URL}/animal`);
-
-        if (response.ok) {
-            const animais = await response.json();
-
-            // Filtra apenas os animais que estão marcados como disponíveis (true ou null/assumido true)
-            const animaisDisponiveis = animais.filter(animal => animal.disponivel !== false);
-
-            renderizarCarrosselAnimais(animaisDisponiveis);
-            atualizarSelectsFormularios(animaisDisponiveis);
-        } else {
-            console.error('Erro ao buscar a lista de animais.');
+        const lista = await buscarJson('/animal/estrelinhas');
+        const estrelas = Array.isArray(lista) ? lista : [];
+        if (!estrelas.length) {
+            container.innerHTML = estadoVazio('Nenhuma estrelinha registrada', 'Este espaço guarda a memória dos animais que passaram pela Arca.');
+            return;
         }
-    } catch (error) {
-        console.error('Erro de conexão com a API:', error);
+        container.innerHTML = estrelas.map((estrela, i) => {
+            const nome = nomeBonito(estrela.nome) || 'Estrelinha';
+            return `
+            <article class="card card--star">
+                <button type="button" class="card-photo" data-estrela="${i}" aria-label="Ampliar foto de ${esc(nome)}">
+                    <img src="${esc(imgSegura(estrela.foto))}" alt="Foto de ${esc(nome)}, em memória" loading="lazy" decoding="async">
+                    <span class="card-star" aria-hidden="true"><i data-lucide="star"></i></span>
+                </button>
+                <div class="card-body">
+                    <h3>${esc(nome)}</h3>
+                    ${estrela.descricao ? `<p class="card-text">${esc(estrela.descricao)}</p>` : ''}
+                </div>
+            </article>`;
+        }).join('');
+        icones();
+
+        container.onclick = (e) => {
+            const botao = e.target.closest('[data-estrela]');
+            if (!botao) return;
+            const estrela = estrelas[Number(botao.dataset.estrela)];
+            abrirLightbox([{ src: imgSegura(estrela.foto), alt: nomeBonito(estrela.nome), legenda: estrela.descricao || '' }], 0, nomeBonito(estrela.nome));
+        };
+    } catch (erro) {
+        console.error('Erro ao carregar estrelinhas:', erro);
+        estadoErro(container, carregarEstrelinhas);
     }
 }
 
-function renderizarCarrosselAnimais(animais) {
-    const trackAdocao = document.querySelector('#adote .carousel-track');
-    const trackApadrinhe = document.querySelector('#apadrinhe .carousel-track');
-
-    if (!trackAdocao || !trackApadrinhe) return;
-
-    trackAdocao.innerHTML = '';
-    trackApadrinhe.innerHTML = '';
-
-    if (animais.length === 0) {
-        const msg = '<p style="color: var(--cor-texto-claro); text-align: center; width: 100%;">Nenhum animal disponível no momento.</p>';
-        trackAdocao.innerHTML = msg;
-        trackApadrinhe.innerHTML = msg;
-        return;
-    }
-
-    animais.forEach(animal => {
-        const prontuario = animal.prontuario || {};
-        const idade = prontuario.idade || 'Idade não inf.';
-        const vacinas = (prontuario.vacinas && prontuario.vacinas.length > 0) ? prontuario.vacinas.join(', ') : 'Não informado';
-
-        let dataEntrada = 'Não informada';
-        if (prontuario.dataEntrada) {
-            dataEntrada = prontuario.dataEntrada.split('-').reverse().join('/');
-        }
-
-        const foto = animal.foto && animal.foto !== 'null' ? animal.foto : 'assets/imgs/default-placeholder.jpeg';
-
-        const cardBaseHTML = `
-            <img src="${foto}" alt="${animal.nome}">
-            <div class="dados-animal">
-                <h3>${animal.nome}</h3>
-                <p><i class="fas fa-calendar-alt"></i> ENTRADA: ${dataEntrada}</p>
-                <p><i class="fas fa-birthday-cake"></i> ${idade}</p>
-                <p><i class="fas fa-syringe"></i> ${vacinas}</p>
-        `;
-
-        // ADICIONAMOS O data-id="${animal.id}" NOS BOTÕES AQUI!
-        const articleAdocao = document.createElement('article');
-        articleAdocao.className = 'card-animal';
-        articleAdocao.innerHTML = cardBaseHTML + `
-                <button class="btn-adotar" data-id="${animal.id}">ADOTAR ${animal.nome.toUpperCase()}</button>
-            </div>
-        `;
-        trackAdocao.appendChild(articleAdocao);
-
-        const articleApadrinhe = document.createElement('article');
-        articleApadrinhe.className = 'card-animal';
-        articleApadrinhe.innerHTML = cardBaseHTML + `
-                <button class="btn-apadrinhar" data-id="${animal.id}">APADRINHAR ${animal.nome.toUpperCase()}</button>
-            </div>
-        `;
-        trackApadrinhe.appendChild(articleApadrinhe);
-    });
-
-    reativarEventosDinamicos();
+/* ------------------------------------------------------------------ transparência */
+function renderizarTransparencia() {
+    const secao = $('#transparencia');
+    const lista = $('#diretorias-lista');
+    if (!secao || !lista || !TRANSPARENCIA.length) return;
+    lista.innerHTML = TRANSPARENCIA.map((item) =>
+        `<li><strong>${esc(item.titulo)}</strong><span>${esc(item.detalhe || '')}</span></li>`).join('');
+    secao.hidden = false;
 }
 
-function atualizarSelectsFormularios(animais) {
-    const selectAdocao = document.getElementById('animal-adocao');
-    const selectApadrinha = document.getElementById('animal-apadrinha');
+/* ------------------------------------------------------------------ acesso restrito */
+function iniciarLogin() {
+    const link = $('#btn-login-nav');
+    const dialogo = $('#dlg-login');
+    const form = $('#form-acesso-admin');
 
-    // Agora o "value" do select será o ID do animal
-    const optionsHTML = '<option value="">Selecione...</option>' +
-        animais.map(animal => `<option value="${animal.id}">${animal.nome}</option>`).join('');
-
-    if (selectAdocao) selectAdocao.innerHTML = optionsHTML;
-    if (selectApadrinha) selectApadrinha.innerHTML = optionsHTML;
+    link.addEventListener('click', (e) => {
+        e.preventDefault();
+        $('#erro').textContent = '';
+        abrirDialogo(dialogo);
+        setTimeout(() => $('#admin-user').focus(), 60);
+    });
+    form.addEventListener('submit', (e) => { e.preventDefault(); entrar(); });
 }
 
-function reativarEventosDinamicos() {
-    const formAdocao = document.querySelector('.form-adocao');
-    const formApadrinha = document.querySelector('.form-apadrinha');
-    const selectAnimalAdocao = document.getElementById('animal-adocao');
-    const selectAnimalApadrinha = document.getElementById('animal-apadrinha');
+async function entrar() {
+    const nome = $('#admin-user').value.trim();
+    const senha = $('#admin-pass').value.trim();
+    const mensagem = $('#erro');
+    const botao = $('#btn-entrar');
+    mensagem.textContent = '';
+    if (!nome || !senha) { mensagem.textContent = 'Informe usuário e senha.'; return; }
 
-    // Captura o ID diretamente do botão clicado
-    document.querySelectorAll('.btn-adotar').forEach(botao => {
-        botao.addEventListener('click', (evento) => {
-            const animalId = evento.target.getAttribute('data-id');
-            if (selectAnimalAdocao) selectAnimalAdocao.value = animalId;
-            formAdocao.classList.remove('hide');
-            formAdocao.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-    });
-
-    document.querySelectorAll('.btn-apadrinhar').forEach(botao => {
-        botao.addEventListener('click', (evento) => {
-            const animalId = evento.target.getAttribute('data-id');
-            if (selectAnimalApadrinha) selectAnimalApadrinha.value = animalId;
-            formApadrinha.classList.remove('hide');
-            formApadrinha.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-    });
-
-    const modalImagemAnimal = document.getElementById('modal-imagem-animal');
-    const imgAmpliada = document.getElementById('img-ampliada');
-    const tituloModalAnimal = document.getElementById('titulo-modal-animal');
-
-    document.querySelectorAll('.card-animal img').forEach(imagem => {
-        imagem.style.cursor = 'pointer';
-        imagem.addEventListener('click', (evento) => {
-            const cartao = evento.target.closest('.card-animal');
-            if (cartao) {
-                imgAmpliada.src = imagem.src;
-                tituloModalAnimal.innerText = cartao.querySelector('h3').innerText;
-                modalImagemAnimal.classList.remove('hide');
-                document.body.classList.add('no-scroll');
-            }
-        });
-    });
-}
-
-// ==========================================
-// ENVIO DE SOLICITAÇÕES (ADOÇÃO / APADRINHAMENTO)
-// ==========================================
-
-async function enviarSolicitacao(evento, tipoFormulario) {
-    evento.preventDefault(); 
-
-    const form = evento.target;
-    const btnSubmit = form.querySelector('button[type="submit"]');
-
-
-    if (btnSubmit.disabled) return;
-    
-    btnSubmit.disabled = true;
-    const textoOriginal = btnSubmit.innerText;
-    btnSubmit.innerText = "ENVIANDO...";
-
-    const nome = form.querySelector('[name="nome"]').value.trim();
-    const email = form.querySelector('[name="email"]').value.trim();
-    const telefone = form.querySelector('[name="telefone"]').value.trim();
-    const animalId = form.querySelector('[name="animal"]').value;
-
-    if (!animalId) {
-        alert("Por favor, selecione o animal desejado na lista.");
-        btnSubmit.disabled = false;
-        btnSubmit.innerText = textoOriginal;
-        return;
-    }
-
-    const novaSolicitacao = {
-        nome: nome,
-        email: email,
-        telefone: telefone,
-        tipo: tipoFormulario
-    };
-
+    botao.disabled = true;
+    botao.textContent = 'Entrando...';
     try {
-        const response = await fetch(`${API_URL}/animal/solicitacao/${animalId}`, {
+        const resposta = await fetch(`${API_URL}/usuarios/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(novaSolicitacao)
+            body: JSON.stringify({ nome, senha })
         });
-
-        if (response.ok) {
-            alert(`Sua solicitação de ${tipoFormulario} foi enviada com sucesso! Entraremos em contato em breve.`);
-            form.reset(); 
-            form.closest('.hide').classList.add('hide'); 
-        } else {
-            alert("Erro ao enviar a solicitação. Tente novamente mais tarde.");
+        if (resposta.status === 200) {
+            const dados = await resposta.json();
+            if (dados.token) localStorage.setItem('jwt_token', dados.token);
+            if (dados.nome) localStorage.setItem('nome', dados.nome);
+            if (dados.cargo) localStorage.setItem('cargo', dados.cargo);
+            if (dados.id) localStorage.setItem('usuario.id', dados.id);
+            window.location.href = 'admin.html';
+            return;
         }
-    } catch (error) {
-        console.error("Erro na comunicação com a API:", error);
-    } finally {
-  
-        btnSubmit.disabled = false;
-        btnSubmit.innerText = textoOriginal;
+        mensagem.textContent = resposta.status === 401 || resposta.status === 403
+            ? 'Usuário ou senha incorretos!'
+            : 'O servidor não respondeu como esperado. Tente novamente.';
+    } catch (erro) {
+        console.error('Erro na requisição de login:', erro);
+        mensagem.textContent = 'Erro ao conectar com o servidor. Tente novamente.';
     }
+    botao.disabled = false;
+    botao.textContent = 'Entrar';
 }
 
-async function carregarEstrelinhas() {
-    try {
-        const response = await fetch(`${API_URL}/animal/estrelinhas`);
+/* ------------------------------------------------------------------ início */
+function iniciar() {
+    // Qualquer imagem que falhar ao carregar (link antigo/quebrado) vira o placeholder, em vez de ícone quebrado
+    document.addEventListener('error', (e) => {
+        const img = e.target;
+        if (img && img.tagName === 'IMG' && !img.dataset.fallback) { img.dataset.fallback = '1'; img.src = PLACEHOLDER; }
+    }, true);
 
-        if (response.ok) {
-            const estrelinhas = await response.json();
-            const carousel = document.getElementById('estrelinhas-dinamico');
-            
-            const btnPrev = carousel.querySelector('.prev');
-            const btnNext = carousel.querySelector('.next');
+    iniciarCabecalho();
+    iniciarDialogos();
+    iniciarLightbox();
+    iniciarCliqueAnimais();
+    iniciarFormularioSolicitacao();
+    iniciarLogin();
+    iniciarRevelar();
+    iniciarDigitacao();
+    $$('[data-rail]').forEach(iniciarTrilho);
 
-            // Limpa os itens antigos
-            const itensAntigos = carousel.querySelectorAll('.carousel-item');
-            itensAntigos.forEach(item => item.remove());
+    const botaoPix = $('#btn-copiar-pix');
+    if (botaoPix) botaoPix.addEventListener('click', copiarChavePix);
+    const ano = $('#ano');
+    if (ano) ano.textContent = new Date().getFullYear();
 
-            if (estrelinhas.length === 0) {
-                const msg = document.createElement('p');
-                msg.style.textAlign = 'center';
-                msg.textContent = 'Nenhuma estrelinha registrada.';
-                carousel.insertBefore(msg, btnPrev);
-                
-                if(btnPrev) btnPrev.style.display = 'none';
-                if(btnNext) btnNext.style.display = 'none';
-                return;
-            }
+    renderizarTransparencia();
+    icones();
 
-            // Exibe os botões apenas se houver mais de 1 estrelinha
-            if(estrelinhas.length > 1) {
-                if(btnPrev) btnPrev.style.display = 'block';
-                if(btnNext) btnNext.style.display = 'block';
-            } else {
-                if(btnPrev) btnPrev.style.display = 'none';
-                if(btnNext) btnNext.style.display = 'none';
-            }
-
-            estrelinhas.forEach((estrela, index) => {
-                const itemDiv = document.createElement('div');
-                itemDiv.className = `carousel-item template-dinamico ${index === 0 ? 'active' : ''}`;
-                
-                const fotoSrc = estrela.foto && estrela.foto !== 'null' ? estrela.foto : 'assets/imgs/default-placeholder.jpeg';
-
-                itemDiv.innerHTML = `
-                    <img src="${fotoSrc}" alt="Foto de ${estrela.nome}">
-                    <h3 style="margin: 10px 0 5px 0; color: #fdfdfd;">${estrela.nome}</h3>
-                    <p style="font-style: italic;">${estrela.descricao || ''}</p>
-                `;
-                
-                carousel.insertBefore(itemDiv, btnPrev);
-            });
-
-            // Chama a função genérica de navegação passando o ID deste carrossel específico
-            configurarCarrossel('estrelinhas-dinamico');
-
-        } else {
-            console.error('Erro ao carregar estrelinhas.');
-        }
-    } catch (error) {
-        console.error('Erro na requisição:', error);
-    }
+    carregarAnimais();
+    carregarDiaADia();
+    carregarEstrelinhas();
 }
+
+iniciar();

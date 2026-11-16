@@ -1,455 +1,721 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ARCA DE NOÉ | Resgate Animal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Arca de Noé | Resgate e Adoção de Animais em Várzea da Palma – MG</title>
     <meta name="description"
-        content="A Associação Arca de Noé atua no resgate, cuidado e adoção de animais em situação de vulnerabilidade em Várzea da Palma. Ajude-nos a salvar vidas!">
+        content="Associação Arca de Noé: ONG de proteção animal em Várzea da Palma (MG). Resgate, cuidado e adoção responsável de animais. Adote, apadrinhe ou doe via Pix e ajude a salvar vidas.">
     <meta name="keywords"
-        content="resgate animal, adoção de cachorros, arca de noé, várzea da palma, apadrinhar animais, doação">
-    <meta name="google-site-verification" content="ubbafU73s3Y9O3kJV8VAmpwmEzr2bQlMLMvygGuMkIE" />
-    <link rel="stylesheet" href="styles/style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+        content="arca de noé, ong proteção animal, resgate animal, adoção de cachorros, adoção de animais, apadrinhar animais, doação pix, várzea da palma, minas gerais">
+    <meta name="author" content="Associação Arca de Noé">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+    <meta name="theme-color" content="#061327">
+    <meta name="google-site-verification" content="ubbafU73s3Y9O3kJV8VAmpwmEzr2bQlMLMvygGuMkIE">
+    <meta name="geo.region" content="BR-MG">
+    <meta name="geo.placename" content="Várzea da Palma">
 
-    <link rel="icon" href="assets/imgs/Arca de Noé_ Resgatando Vidas.png" type="image/png">
+    <link rel="canonical" href="https://arca-de-noe-phi.vercel.app/">
+
+    <!-- Ícones -->
+    <link rel="icon" href="assets/imgs/favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/imgs/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/imgs/favicon-192.png">
+    <link rel="apple-touch-icon" href="assets/imgs/apple-touch-icon.png">
+    <link rel="manifest" href="site.webmanifest">
+
+    <!-- Open Graph / Twitter -->
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:site_name" content="Associação Arca de Noé">
+    <meta property="og:title" content="Arca de Noé | Resgate e Adoção de Animais em Várzea da Palma – MG">
+    <meta property="og:description"
+        content="Cuidando daqueles que não têm voz. Conheça nossa história e saiba como adotar, apadrinhar ou doar.">
+    <meta property="og:url" content="https://arca-de-noe-phi.vercel.app/">
+    <meta property="og:image" content="https://arca-de-noe-phi.vercel.app/assets/imgs/og-arca.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Logo da Associação Arca de Noé: uma arca com cães, gato e coelho">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Arca de Noé | Resgate e Adoção de Animais">
+    <meta name="twitter:description"
+        content="ONG de proteção animal em Várzea da Palma (MG). Adote, apadrinhe ou doe via Pix.">
+    <meta name="twitter:image" content="https://arca-de-noe-phi.vercel.app/assets/imgs/og-arca.jpg">
+
+    <!-- Fontes -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@700&display=swap" rel="stylesheet">
-    <meta property="og:title" content="ARCA DE NOÉ | Resgate Animal">
-    <meta property="og:description"
-        content="Cuidando daqueles que não têm voz. Conheça nossa história e saiba como adotar ou doar.">
-    <meta property="og:image" content="https://arca-de-noe-phi.vercel.app/assets/imgs/logo.png">
-    <meta property="og:url" content="https://arca-de-noe-phi.vercel.app">
-    <link rel="canonical" href="https://arca-de-noe-phi.vercel.app">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Poppins:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
 
+    <link rel="preload" as="image" href="assets/imgs/arca-logo-720.webp" type="image/webp" fetchpriority="high">
+    <link rel="stylesheet" href="styles/site.css">
+
+    <noscript>
+        <style>
+            .typed-sr { position: static !important; width: auto !important; height: auto !important; clip: auto !important; }
+            .typed-view { display: none; }
+            [data-reveal] { opacity: 1 !important; transform: none !important; }
+        </style>
+    </noscript>
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": ["NGO", "Organization"],
+          "@id": "https://arca-de-noe-phi.vercel.app/#organizacao",
+          "name": "Associação Arca de Noé",
+          "alternateName": "Arca de Noé",
+          "slogan": "Cuidando daqueles que não têm voz",
+          "description": "ONG de proteção animal de Várzea da Palma (MG) que resgata, cuida e encaminha animais para adoção responsável e apadrinhamento. Trabalho 100% voluntário.",
+          "url": "https://arca-de-noe-phi.vercel.app/",
+          "logo": "https://arca-de-noe-phi.vercel.app/assets/imgs/favicon-512.png",
+          "image": "https://arca-de-noe-phi.vercel.app/assets/imgs/og-arca.jpg",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Várzea da Palma",
+            "addressRegion": "MG",
+            "addressCountry": "BR"
+          },
+          "areaServed": { "@type": "City", "name": "Várzea da Palma" },
+          "knowsLanguage": "pt-BR"
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://arca-de-noe-phi.vercel.app/#site",
+          "url": "https://arca-de-noe-phi.vercel.app/",
+          "name": "Arca de Noé",
+          "inLanguage": "pt-BR",
+          "publisher": { "@id": "https://arca-de-noe-phi.vercel.app/#organizacao" }
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Como adotar um animal da Arca de Noé?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Escolha um dos animais disponíveis na seção Adote, clique em Adotar e preencha o formulário com seus dados. A equipe da associação entra em contato para conversar e combinar os próximos passos. Todos os animais disponíveis são castrados e vacinados."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "O que significa apadrinhar um animal?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Apadrinhar é apoiar um animal acolhido pela Arca de Noé mesmo sem poder adotá-lo. Escolha o animal na seção Apadrinhe e envie o formulário; a associação entra em contato para explicar como a ajuda funciona."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Como fazer uma doação para a Arca de Noé?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "As doações são feitas por Pix. Use o QR Code ou copie a chave Pix 31126780000144 na seção Doações. A ajuda mantém o trabalho de resgate e ajuda a quitar as dívidas da construção do abrigo."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "O trabalho da Arca de Noé é voluntário?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Sim. O trabalho da associação é 100% voluntário, feito por pessoas que dividem o tempo entre a família, o emprego e a missão de salvar vidas."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Onde fica a Arca de Noé?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "A Associação Arca de Noé atua em Várzea da Palma, Minas Gerais."
+              }
+            }
+          ]
+        }
+      ]
+    }
+    </script>
 </head>
 
 <body>
-    <header>
-        <div class="logo">
-            <img src="assets/imgs/logo.png" alt="Logo ARCA DE NOÉ" class="logo-arca">
-            <p>ASSOCIAÇÃO ARCA DE NOÉ</p>
+    <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+
+    <header class="site-header" id="topo">
+        <div class="container header-inner">
+            <a class="brand" href="#hero" aria-label="Arca de Noé — voltar ao início">
+                <span class="brand-emblem"><img src="assets/imgs/arca-logo-160.webp" alt="" width="44" height="44"></span>
+                <span class="brand-text"><strong>Arca de Noé</strong><small>Proteção animal · Várzea da Palma</small></span>
+            </a>
+
+            <nav class="nav" id="menu" aria-label="Navegação principal">
+                <a href="#hero">Quem Somos</a>
+                <a href="#animais-resgatados">Histórias</a>
+                <a href="#dia-a-dia">Dia-a-Dia</a>
+                <a href="#adote" class="nav-pill nav-pill--cyan">Adote</a>
+                <a href="#apadrinhe" class="nav-pill nav-pill--cyan">Apadrinhe</a>
+                <a href="#estrelinhas">Estrelinhas</a>
+                <a href="#doacoes" class="nav-pill nav-pill--amber">Doações</a>
+                <a href="admin.html" rel="nofollow" id="btn-login-nav" class="nav-lock" aria-label="Acesso restrito"
+                    title="Acesso restrito"><i data-lucide="lock"></i></a>
+            </nav>
+
+            <button class="burger" id="btn-menu" type="button" aria-label="Abrir menu" aria-expanded="false"
+                aria-controls="menu">
+                <span></span><span></span><span></span>
+            </button>
         </div>
-        <nav>
-            <a href="#hero">Quem Somos</a>
-            <a href="#animais-resgatados">Histórias</a>
-            <a href="#dia-a-dia">Dia-a-Dia</a>
-            <a href="#adote" class="highlight">Adote</a>
-            <a href="#apadrinhe" class="highlight">Apadrinhe</a>
-            <a href="#estrelinhas">Estrelinhas</a>
-            <a href="#doacoes" class="green">Doações</a>
-            <a href="#administrador" id="btn-login-nav"><i class="fas fa-lock"></i></a>
-        </nav>
     </header>
 
-    <main>
-        <section id="hero">
-            <div class="hero-content">
-                <img src="assets/imgs/logo.png" alt="Logo ARCA DE NOÉ" class="logo-rga">
-                <h2>Cuidando daqueles que não têm voz</h2>
-                <p id="texto-animado" data-text="Tudo começou com a união de um grupo de pessoas — em sua grande maioria, mulheres — movidas por um
-                    único ideal: o amor e a compaixão pelos animais. O que era, a princípio, apenas uma troca de ideias
-                    no “escuro”, sem uma direção totalmente definida, rapidamente encontrou um propósito...."></p>
-                <div class="hero-buttons">
-                    <button onclick="window.location.href='#adote'" class="btn-primary"><i class="fas fa-heart"></i>
-                        Quero Adotar</button>
-                    <button onclick="window.location.href='#apadrinhe'" class="btn-primary"><i
-                            class="fas fa-hand-holding-heart"></i> Quero Apadrinhar</button>
-                    <button onclick="window.location.href='#doacoes'" class="btn-secondary"><i
-                            class="fas fa-hand-holding-heart"></i> Fazer Doação</button>
-                </div>
-            </div>
-        </section>
+    <main id="conteudo">
 
-        <section id="animais-resgatados" class="bg-light">
-            <div class="section-title">
-                <h2>Animais Resgatados</h2>
-                <p>No dia 25 de março de 2014, uma Sexta-Feira da Paixão, nossa história mudou. Com o apoio da Polícia
-                    Militar, resgatamos 11 cães, entre filhotes e adultos, que sofriam maus-tratos. Acolhidos em uma
-                    casa cedida temporariamente, esses animais mobilizaram nosso grupo. Foi ali, em meio aos cuidados
-                    com eles, que o sonho da Associação ganhou força, forma e grandes aliados..</p>
-            </div>
-            <div class="carousel">
-                <div class="carousel-item active">
-                    <img src="assets/imgs/resgatado-1.jpeg" alt="Guerreiro">
-                    <p>Foi aqui que tudo começou há mais de 10 anos... o Guerreiro!</p>
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatados-2.jpeg" alt="Resgate 2">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-3.jpeg" alt="Resgate 3">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-4.jpeg" alt="Resgate 4">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-5.jpeg" alt="Resgate 5">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-6.jpeg" alt="Resgate 6">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-7.jpeg" alt="Resgate 7">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-8.jpeg" alt="Resgate 8">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-9.jpeg" alt="Resgate 9">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-10.jpeg" alt="Resgate 10">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-11.jpeg" alt="Resgate 11">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-12.jpeg" alt="Resgate 12">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-13.jpeg" alt="Resgate 13">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-14.jpeg" alt="Resgate 14">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-15.jpeg" alt="Resgate 15">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-16.jpeg" alt="Resgate 16">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-17.jpeg" alt="Resgate 17">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-18.jpeg" alt="Resgate 18">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatad-19.jpeg" alt="Resgate 19">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-20.jpeg" alt="Resgate 20">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-21.jpeg" alt="Resgate 21">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-22.jpeg" alt="Resgate 22">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-23.jpeg" alt="Resgate 23">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-24.jpeg" alt="Resgate 24">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-25.jpeg" alt="Resgate 25">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-26.jpeg" alt="Resgate 26">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-27.jpeg" alt="Resgate 27">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-28.jpeg" alt="Resgate 28">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-29.jpeg" alt="Resgate 29">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-30.jpeg" alt="Resgate 30">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-31.jpeg" alt="Resgate 31">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-32.jpeg" alt="Resgate 32">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-34.jpeg" alt="Resgate 34">
-                </div>
-                <div class="carousel-item">
-                    <img src="assets/imgs/resgatado-35.jpeg" alt="Resgate 35">
-                </div>
-                <button class="prev">❮</button>
-                <button class="next">❯</button>
-            </div>
-        </section>
+        <!-- ============ HERO ============ -->
+        <section id="hero" class="hero" aria-labelledby="hero-titulo">
+            <div class="hero-bg" aria-hidden="true"></div>
+            <div class="container hero-grid">
+                <div class="hero-copy">
+                    <span class="eyebrow"><i data-lucide="paw-print"></i> Associação de proteção animal · Várzea da
+                        Palma – MG</span>
+                    <h1 id="hero-titulo">Cuidando daqueles que <span class="grad-text">não têm voz</span></h1>
 
-        <section id="dia-a-dia">
-            <div class="section-title">
-                <h2>Nosso Dia-a-Dia</h2>
-                <p>Acompanhe a recuperação e a rotina de amor no abrigo.</p>
-            </div>
-            <div id="dia-a-dia-dinamico" class="carousel">
-                <div class="carousel-item active template-dinamico">
-                    <img src="assets/imgs/resgatado-10.jpeg" alt="Dia a dia 1">
-                    <p>Hora do banho e medicação diária.</p>
-                </div>
-                <button class="prev">❮</button>
-                <button class="next">❯</button>
-            </div>
-        </section>
+                    <p class="typed" id="texto-animado">
+                        <span class="typed-sr">Tudo começou com a união de um grupo de pessoas — em sua grande maioria, mulheres — movidas por um único ideal: o amor e a compaixão pelos animais. O que era, a princípio, apenas uma troca de ideias no “escuro”, sem uma direção totalmente definida, rapidamente encontrou um propósito....</span>
+                        <span class="typed-view" aria-hidden="true"><span class="typed-ghost"></span><span
+                                class="typed-now"></span></span>
+                    </p>
 
-        <section id="adote" class="bg-light">
-            <div class="section-title">
-                <h2>Encontre seu novo amigo</h2>
-                <p>Eles estão prontos para uma segunda chance. Todos são castrados e vacinados.</p>
-            </div>
-            <div id="disp-ado" class="carousel-netflix">
-                <button class="prev-netflix">❮</button>
-                <div class="carousel-track">
-                    <article class="card-animal">
-                
-                        <div class="dados-animal">
-
-                        </div>
-                    </article>
-                </div>
-                <button class="next-netflix">❯</button>
-            </div>
-        </section>
-        <section id="apadrinhe" class="bg-light">
-            <div class="section-title">
-                <h2>Apadrinhe um animal</h2>
-                <p>Sabemos que nem todos conseguem adotar, mas todos podem apadrinhar!</p>
-            </div>
-            <div id="disp-ado" class="carousel-netflix">
-                <button class="prev-netflix">❮</button>
-                <div class="carousel-track">
-                    <article class="card-animal">
-                    </article>
-                    <article class="card-animal">
-                        <div class="dados-animal">
-
-                        </div>
-                    </article>
-                    <article class="card-animal">
-                        <div class="dados-animal">
-                        </div>
-                    </article>
-                </div>
-                <button class="next-netflix">❯</button>
-            </div>
-        </section>
-
-        <section class="form-apadrinha hide" id="formulario-apadrinha">
-            <div class="form-card">
-                <h2><i class="fas fa-clipboard-list"></i> Formulário de Apadrinhamento</h2>
-                <p>Preencha os dados abaixo e entraremos em contato.</p>
-                <form action="#" method="POST">
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <label for="nome">Nome Completo</label>
-                            <input type="text" id="nome" name="nome" placeholder="Seu nome" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="email">E-mail</label>
-                            <input type="email" id="email" name="email" placeholder="seu@email.com" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="telefone">WhatsApp</label>
-                            <input type="tel" id="telefone" name="telefone" placeholder="(00) 00000-0000" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="animal">Animal Escolhido</label>
-                            <select id="animal-apadrinha" name="animal" required>
-                                <option value="">Selecione...</option>
-                                <option value="luna">Luna</option>
-                                <option value="thor">Thor</option>
-                                <option value="rex">Rex</option>
-                            </select>
-                        </div>
-                        <div class="form-group full-width botoes-form">
-                            <button type="submit" class="btn-enviar">ENVIAR PEDIDO</button>
-                            <button type="button" class="btn-fechar" id="fechar-apadrinha">Cancelar e Voltar</button>
-                        </div>
+                    <div class="hero-actions">
+                        <a class="btn btn-primary" href="#adote"><i data-lucide="heart"></i> Quero Adotar</a>
+                        <a class="btn btn-ghost" href="#apadrinhe"><i data-lucide="hand-heart"></i> Quero
+                            Apadrinhar</a>
+                        <a class="btn btn-amber" href="#doacoes"><i data-lucide="hand-coins"></i> Fazer Doação</a>
                     </div>
-                </form>
-            </div>
-        </section>
-        <section class="form-adocao hide" id="formulario-adocao">
-            <div class="form-card">
-                <h2><i class="fas fa-clipboard-list"></i> Formulário de Adoção</h2>
-                <p>Preencha os dados abaixo e entraremos em contato.</p>
-                <form action="#" method="POST">
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <label for="nome">Nome Completo</label>
-                            <input type="text" id="nome" name="nome" placeholder="Seu nome" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="email">E-mail</label>
-                            <input type="email" id="email" name="email" placeholder="seu@email.com" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="telefone">WhatsApp</label>
-                            <input type="tel" id="telefone" name="telefone" placeholder="(00) 00000-0000" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="animal">Animal Escolhido</label>
-                            <select id="animal-adocao" name="animal" required>
-                                <option value="">Selecione...</option>
-                                <option value="luna">Luna</option>
-                                <option value="thor">Thor</option>
-                                <option value="rex">Rex</option>
-                            </select>
-                        </div>
-                        <div class="form-group full-width botoes-form">
-                            <button type="submit" class="btn-enviar">ENVIAR PEDIDO</button>
-                            <button type="button" class="btn-fechar" id="fechar-adocao">Cancelar e Voltar</button>
-                        </div>
+
+                    <ul class="hero-facts" aria-label="Destaques">
+                        <li><i data-lucide="calendar-heart"></i> Primeiro resgate em 2014</li>
+                        <li><i data-lucide="users"></i> 100% voluntário</li>
+                        <li><i data-lucide="syringe"></i> Castrados e vacinados</li>
+                    </ul>
+                </div>
+
+                <div class="hero-art" aria-hidden="false">
+                    <div class="emblem">
+                        <img src="assets/imgs/arca-logo-720.webp" width="720" height="720"
+                            alt="Logo da Associação Arca de Noé: uma arca com um cachorro, um gato, um coelho e um filhote sobre as ondas"
+                            fetchpriority="high">
                     </div>
-                </form>
-            </div>
-        </section>
-
-
-        <section id="estrelinhas">
-            <div class="section-title">
-                <h2>Memorial das Estrelinhas</h2>
-                <p>Aqueles que deixaram saudade, mas conheceram o amor antes de partir.</p>
-            </div>
-
-            <!-- Usamos as mesmas classes do carrossel do Dia-a-Dia -->
-            <div id="estrelinhas-dinamico" class="carousel">
-                <!-- Os itens serão injetados aqui -->
-                <button class="prev">❮</button>
-                <button class="next">❯</button>
-            </div>
-        </section>
-
-        <section id="doacoes" class="bg-light">
-            <div class="section-title">
-                <h2>A Força do Voluntariado</h2>
-                <sub>Hoje, o nosso trabalho é 100% voluntário e
-                    feito com muito suor e coração.</sub>
-                <p>Atrás de cada resgate, há uma rede de mulheres que se desdobram. Somos donas de casa, funcionárias,
-                    profissionais, mães e esposas. Dividimos nosso tempo entre as exigências do dia a dia, nossas
-                    famílias, nossos empregos e a missão inadiável de salvar vidas. É um trabalho incansável que só se
-                    mantém de pé graças à colaboração dos nossos membros e ao apoio essencial dos cidadãos
-                    varzeapalmenses.</p>
-            </div>
-            <div class="doacoes-content">
-                <p>Seja um herói para os animais em situação de vulnerabilidade. Sua doação faz a diferença!</p>
-                <div class="qr-code">
-                    <img src="assets/imgs/qrcode-pix.png" alt="QR Code para Doação">
-
-                </div>
-                <p>
-                    Ainda operamos de forma precária, mas temos um objetivo claro: estruturar nossos projetos para
-                    prestar um serviço adequado à nossa comunidade, transformando a realidade dos animais que são
-                    abandonados nas ruas e maltratados de diversas formas em Várzea da Palma.
-                    <br>
-                    Para abrigar esses seres indefesos, demos um passo maior e iniciamos a construção do nosso abrigo.
-                    No entanto, esse sonho tem um custo. Nosso maior desafio hoje é captar os recursos financeiros
-                    imprescindíveis para quitar as dívidas geradas por essa obra. Sem o apoio financeiro por meio de
-                    projetos e doações, a quitação desses valores e a continuidade do nosso trabalho tornam-se
-                    praticamente impossíveis.
-                    <br>
-                    Faça parte da nossa história. Toda ajuda é fundamental para que a Arca de Noé continue sendo um
-                    porto seguro para quem mais precisa.
-                </p>
-                <div class="pix-copy">
-                    <span>OU COPIE A CHAVE PIX:</span>
-                    <code id="chave-pix">31126780000144</code>
-                    <button type="button" class="btn-copiar-pix" id="btn-copiar-pix">
-                        <i class="fas fa-copy"></i> Copiar chave Pix
-                    </button>
-                    <span class="pix-copy-status" id="pix-copy-status" role="status" aria-live="polite"></span>
+                    <span class="orbit orbit-1" aria-hidden="true"><i data-lucide="heart"></i></span>
+                    <span class="orbit orbit-2" aria-hidden="true"><i data-lucide="paw-print"></i></span>
+                    <span class="orbit orbit-3" aria-hidden="true"><i data-lucide="star"></i></span>
                 </div>
             </div>
-
+            <svg class="hero-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0,64 C240,120 480,0 720,48 C960,96 1200,112 1440,40 L1440,120 L0,120 Z"></path>
+            </svg>
         </section>
 
-        <section id="transparencia" class="bg-light">
-            <div class="section-title">
-                <h2>Transparência</h2>
-                <p>Gestão auditável e histórico de diretorias.</p>
+        <!-- ============ HISTÓRIA / RESGATADOS ============ -->
+        <section id="animais-resgatados" class="section" aria-labelledby="titulo-resgatados">
+            <div class="container">
+                <header class="section-head" data-reveal>
+                    <span class="eyebrow eyebrow--soft">Nossa história</span>
+                    <h2 id="titulo-resgatados">Animais Resgatados</h2>
+                </header>
+
+                <div class="story" data-reveal>
+                    <article class="story-card">
+                        <div class="story-date" aria-label="25 de março de 2014">
+                            <strong>25</strong><span>MAR<br>2014</span>
+                        </div>
+                        <p>No dia 25 de março de 2014, uma Sexta-Feira da Paixão, nossa história mudou. Com o apoio da
+                            Polícia Militar, resgatamos 11 cães, entre filhotes e adultos, que sofriam maus-tratos.
+                            Acolhidos em uma casa cedida temporariamente, esses animais mobilizaram nosso grupo. Foi
+                            ali, em meio aos cuidados com eles, que o sonho da Associação ganhou força, forma e grandes
+                            aliados.</p>
+                    </article>
+                    <ul class="stats">
+                        <li><strong>11</strong><span>cães resgatados no primeiro resgate</span></li>
+                        <li><strong>2014</strong><span>o ano em que tudo começou</span></li>
+                        <li><strong>100%</strong><span>do trabalho feito por voluntários</span></li>
+                    </ul>
+                </div>
+
+                <div class="rail" data-rail data-reveal>
+                    <button class="rail-btn rail-prev" type="button" aria-label="Fotos anteriores"><i
+                            data-lucide="chevron-left"></i></button>
+                    <div class="rail-track rail-track--photos" id="galeria-resgates" tabindex="0"
+                        aria-label="Galeria de fotos dos resgates">
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-1.jpeg" data-legenda="Foi aqui que tudo começou há mais de 10 anos... o Guerreiro!">
+                                <img src="assets/imgs/thumbs/resgatado-1.webp" alt="Guerreiro, o primeiro resgate da Arca de Noé: filhote enrolado em um cobertor azul" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                            <figcaption>Foi aqui que tudo começou há mais de 10 anos... o Guerreiro!</figcaption>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatados-2.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatados-2.webp" alt="Animal resgatado pela Arca de Noé — foto 2" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-3.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-3.webp" alt="Animal resgatado pela Arca de Noé — foto 3" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-4.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-4.webp" alt="Animal resgatado pela Arca de Noé — foto 4" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-5.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-5.webp" alt="Animal resgatado pela Arca de Noé — foto 5" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-6.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-6.webp" alt="Animal resgatado pela Arca de Noé — foto 6" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-7.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-7.webp" alt="Animal resgatado pela Arca de Noé — foto 7" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-8.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-8.webp" alt="Animal resgatado pela Arca de Noé — foto 8" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-9.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-9.webp" alt="Animal resgatado pela Arca de Noé — foto 9" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-10.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-10.webp" alt="Animal resgatado pela Arca de Noé — foto 10" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-11.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-11.webp" alt="Animal resgatado pela Arca de Noé — foto 11" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-12.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-12.webp" alt="Animal resgatado pela Arca de Noé — foto 12" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-13.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-13.webp" alt="Animal resgatado pela Arca de Noé — foto 13" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-14.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-14.webp" alt="Animal resgatado pela Arca de Noé — foto 14" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-15.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-15.webp" alt="Animal resgatado pela Arca de Noé — foto 15" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-16.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-16.webp" alt="Animal resgatado pela Arca de Noé — foto 16" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-17.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-17.webp" alt="Animal resgatado pela Arca de Noé — foto 17" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-18.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-18.webp" alt="Animal resgatado pela Arca de Noé — foto 18" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatad-19.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatad-19.webp" alt="Animal resgatado pela Arca de Noé — foto 19" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-20.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-20.webp" alt="Animal resgatado pela Arca de Noé — foto 20" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-21.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-21.webp" alt="Animal resgatado pela Arca de Noé — foto 21" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-22.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-22.webp" alt="Animal resgatado pela Arca de Noé — foto 22" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-23.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-23.webp" alt="Animal resgatado pela Arca de Noé — foto 23" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-24.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-24.webp" alt="Animal resgatado pela Arca de Noé — foto 24" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-25.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-25.webp" alt="Animal resgatado pela Arca de Noé — foto 25" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-26.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-26.webp" alt="Animal resgatado pela Arca de Noé — foto 26" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-27.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-27.webp" alt="Animal resgatado pela Arca de Noé — foto 27" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-28.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-28.webp" alt="Animal resgatado pela Arca de Noé — foto 28" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-29.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-29.webp" alt="Animal resgatado pela Arca de Noé — foto 29" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-30.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-30.webp" alt="Animal resgatado pela Arca de Noé — foto 30" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-31.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-31.webp" alt="Animal resgatado pela Arca de Noé — foto 31" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-32.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-32.webp" alt="Animal resgatado pela Arca de Noé — foto 32" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-34.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-34.webp" alt="Animal resgatado pela Arca de Noé — foto 33" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                        <figure class="photo">
+                            <button type="button" class="photo-btn" data-full="assets/imgs/resgatado-35.jpeg" data-legenda="">
+                                <img src="assets/imgs/thumbs/resgatado-35.webp" alt="Animal resgatado pela Arca de Noé — foto 34" width="300" height="375" loading="lazy" decoding="async">
+                            </button>
+                        </figure>
+                    </div>
+                    <button class="rail-btn rail-next" type="button" aria-label="Próximas fotos"><i
+                            data-lucide="chevron-right"></i></button>
+                </div>
+                <p class="hint">Toque ou clique em uma foto para ampliar.</p>
             </div>
-            <ul id="diretorias-lista" class="transparency-list">
-            </ul>
+        </section>
+
+        <!-- ============ DIA-A-DIA ============ -->
+        <section id="dia-a-dia" class="section section--alt" aria-labelledby="titulo-dia">
+            <div class="container">
+                <header class="section-head" data-reveal>
+                    <span class="eyebrow eyebrow--soft">Bastidores do abrigo</span>
+                    <h2 id="titulo-dia">Nosso Dia-a-Dia</h2>
+                    <p>Acompanhe a recuperação e a rotina de amor no abrigo.</p>
+                </header>
+                <div class="rail" data-rail data-reveal>
+                    <button class="rail-btn rail-prev" type="button" aria-label="Publicações anteriores"><i
+                            data-lucide="chevron-left"></i></button>
+                    <div class="rail-track" id="dia-a-dia-dinamico" tabindex="0" aria-live="polite">
+                        <div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>
+                    </div>
+                    <button class="rail-btn rail-next" type="button" aria-label="Próximas publicações"><i
+                            data-lucide="chevron-right"></i></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ ADOTE ============ -->
+        <section id="adote" class="section" aria-labelledby="titulo-adote">
+            <div class="container">
+                <header class="section-head" data-reveal>
+                    <span class="eyebrow eyebrow--soft"><i data-lucide="heart"></i> Adoção responsável</span>
+                    <h2 id="titulo-adote">Encontre seu novo amigo</h2>
+                    <p>Eles estão prontos para uma segunda chance. Todos são castrados e vacinados.</p>
+                </header>
+                <div class="rail" data-rail data-reveal>
+                    <button class="rail-btn rail-prev" type="button" aria-label="Animais anteriores"><i
+                            data-lucide="chevron-left"></i></button>
+                    <div class="rail-track" id="lista-adocao" tabindex="0" aria-live="polite">
+                        <div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>
+                    </div>
+                    <button class="rail-btn rail-next" type="button" aria-label="Próximos animais"><i
+                            data-lucide="chevron-right"></i></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ APADRINHE ============ -->
+        <section id="apadrinhe" class="section section--alt" aria-labelledby="titulo-apadrinhe">
+            <div class="container">
+                <header class="section-head" data-reveal>
+                    <span class="eyebrow eyebrow--soft"><i data-lucide="hand-heart"></i> Apadrinhamento</span>
+                    <h2 id="titulo-apadrinhe">Apadrinhe um animal</h2>
+                    <p>Sabemos que nem todos conseguem adotar, mas todos podem apadrinhar!</p>
+                </header>
+                <div class="rail" data-rail data-reveal>
+                    <button class="rail-btn rail-prev" type="button" aria-label="Animais anteriores"><i
+                            data-lucide="chevron-left"></i></button>
+                    <div class="rail-track" id="lista-apadrinhe" tabindex="0" aria-live="polite">
+                        <div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>
+                    </div>
+                    <button class="rail-btn rail-next" type="button" aria-label="Próximos animais"><i
+                            data-lucide="chevron-right"></i></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ ESTRELINHAS ============ -->
+        <section id="estrelinhas" class="section" aria-labelledby="titulo-estrelinhas">
+            <div class="container">
+                <header class="section-head" data-reveal>
+                    <span class="eyebrow eyebrow--soft"><i data-lucide="star"></i> Em memória</span>
+                    <h2 id="titulo-estrelinhas">Memorial das Estrelinhas</h2>
+                    <p>Aqueles que deixaram saudade, mas conheceram o amor antes de partir.</p>
+                </header>
+                <div class="rail" data-rail data-reveal>
+                    <button class="rail-btn rail-prev" type="button" aria-label="Estrelinhas anteriores"><i
+                            data-lucide="chevron-left"></i></button>
+                    <div class="rail-track" id="estrelinhas-dinamico" tabindex="0" aria-live="polite">
+                        <div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>
+                    </div>
+                    <button class="rail-btn rail-next" type="button" aria-label="Próximas estrelinhas"><i
+                            data-lucide="chevron-right"></i></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ DOAÇÕES ============ -->
+        <section id="doacoes" class="section section--alt section--donate" aria-labelledby="titulo-doacoes">
+            <div class="container donate">
+                <div class="donate-text" data-reveal>
+                    <span class="eyebrow eyebrow--amber"><i data-lucide="hand-coins"></i> Faça parte</span>
+                    <h2 id="titulo-doacoes">A Força do Voluntariado</h2>
+                    <p class="lead">Hoje, o nosso trabalho é 100% voluntário e feito com muito suor e coração.</p>
+                    <p>Atrás de cada resgate, há uma rede de mulheres que se desdobram. Somos donas de casa,
+                        funcionárias, profissionais, mães e esposas. Dividimos nosso tempo entre as exigências do dia a
+                        dia, nossas famílias, nossos empregos e a missão inadiável de salvar vidas. É um trabalho
+                        incansável que só se mantém de pé graças à colaboração dos nossos membros e ao apoio essencial
+                        dos cidadãos varzeapalmenses.</p>
+                    <p>Ainda operamos de forma precária, mas temos um objetivo claro: estruturar nossos projetos para
+                        prestar um serviço adequado à nossa comunidade, transformando a realidade dos animais que são
+                        abandonados nas ruas e maltratados de diversas formas em Várzea da Palma.</p>
+                    <p>Para abrigar esses seres indefesos, demos um passo maior e iniciamos a construção do nosso
+                        abrigo. No entanto, esse sonho tem um custo. Nosso maior desafio hoje é captar os recursos
+                        financeiros imprescindíveis para quitar as dívidas geradas por essa obra. Sem o apoio
+                        financeiro por meio de projetos e doações, a quitação desses valores e a continuidade do nosso
+                        trabalho tornam-se praticamente impossíveis.</p>
+                    <p class="strong">Faça parte da nossa história. Toda ajuda é fundamental para que a Arca de Noé
+                        continue sendo um porto seguro para quem mais precisa.</p>
+                </div>
+
+                <aside class="pix-card" data-reveal aria-labelledby="pix-titulo">
+                    <h3 id="pix-titulo">Seja um herói para os animais</h3>
+                    <p>Sua doação faz a diferença! Aponte a câmera para o QR Code do Pix.</p>
+                    <div class="qr-code">
+                        <img src="assets/imgs/qrcode-pix.png" alt="QR Code Pix para doar à Associação Arca de Noé"
+                            width="260" height="260" loading="lazy" decoding="async">
+                    </div>
+                    <div class="pix-copy">
+                        <span>OU COPIE A CHAVE PIX</span>
+                        <code id="chave-pix">31126780000144</code>
+                        <button type="button" class="btn btn-amber btn-block" id="btn-copiar-pix"><i
+                                data-lucide="copy"></i> Copiar chave Pix</button>
+                        <span class="pix-copy-status" id="pix-copy-status" role="status" aria-live="polite"></span>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- ============ TRANSPARÊNCIA (aparece quando houver dados) ============ -->
+        <section id="transparencia" class="section" aria-labelledby="titulo-transparencia" hidden>
+            <div class="container">
+                <header class="section-head" data-reveal>
+                    <span class="eyebrow eyebrow--soft"><i data-lucide="shield-check"></i> Prestação de contas</span>
+                    <h2 id="titulo-transparencia">Transparência</h2>
+                    <p>Gestão auditável e histórico de diretorias.</p>
+                </header>
+                <ul id="diretorias-lista" class="transparency-list"></ul>
+            </div>
+        </section>
+
+        <!-- ============ DÚVIDAS FREQUENTES ============ -->
+        <section id="duvidas" class="section section--alt" aria-labelledby="titulo-duvidas">
+            <div class="container faq-wrap">
+                <header class="section-head" data-reveal>
+                    <span class="eyebrow eyebrow--soft"><i data-lucide="circle-help"></i> Tire suas dúvidas</span>
+                    <h2 id="titulo-duvidas">Dúvidas frequentes</h2>
+                </header>
+                <div class="faq" data-reveal>
+                    <details>
+                        <summary>Como adotar um animal da Arca de Noé?</summary>
+                        <p>Escolha um dos animais disponíveis na seção <a href="#adote">Adote</a>, clique em
+                            <strong>Adotar</strong> e preencha o formulário com seus dados. A equipe da associação entra
+                            em contato para conversar e combinar os próximos passos. Todos os animais disponíveis são
+                            castrados e vacinados.</p>
+                    </details>
+                    <details>
+                        <summary>O que significa apadrinhar um animal?</summary>
+                        <p>Apadrinhar é apoiar um animal acolhido pela Arca de Noé mesmo sem poder adotá-lo. Escolha o
+                            animal na seção <a href="#apadrinhe">Apadrinhe</a> e envie o formulário; a associação entra
+                            em contato para explicar como a ajuda funciona.</p>
+                    </details>
+                    <details>
+                        <summary>Como fazer uma doação para a Arca de Noé?</summary>
+                        <p>As doações são feitas por Pix. Use o QR Code ou copie a chave Pix na seção <a
+                                href="#doacoes">Doações</a>. A ajuda mantém o trabalho de resgate e contribui para
+                            quitar as dívidas da construção do abrigo.</p>
+                    </details>
+                    <details>
+                        <summary>O trabalho da Arca de Noé é voluntário?</summary>
+                        <p>Sim. O trabalho da associação é 100% voluntário, feito por pessoas que dividem o tempo entre
+                            a família, o emprego e a missão de salvar vidas.</p>
+                    </details>
+                    <details>
+                        <summary>Onde fica a Arca de Noé?</summary>
+                        <p>A Associação Arca de Noé atua em Várzea da Palma, Minas Gerais.</p>
+                    </details>
+                </div>
+            </div>
         </section>
     </main>
 
-    <div class="form-login hide" id="modal-login">
-        <div class="form-card form-card-login">
-            <h2><i class="fas fa-user-shield"></i> Acesso Restrito</h2>
-            <p>Área de gestão da ARCA.</p>
-            <form id="form-acesso-admin">
-                <div class="form-group">
-                    <label for="admin-user">Usuário</label>
-                    <input type="text" id="admin-user" class="ignorar-maiusculo" required>
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div class="footer-brand">
+                <span class="brand-emblem"><img src="assets/imgs/arca-logo-160.webp" alt="" width="44" height="44"
+                        loading="lazy"></span>
+                <div>
+                    <strong>Associação Arca de Noé</strong>
+                    <p>Cuidando daqueles que não têm voz · Várzea da Palma – MG</p>
                 </div>
-                <div class="form-group">
-                    <label for="admin-pass">Senha</label>
-                    <input type="password" id="admin-pass" class="ignorar-maiusculo" required>
-                </div>
-                <div class="botoes-form">
-                    <button type="submit" class="btn-enviar">ENTRAR</button>
-                    <button type="button" class="btn-fechar" id="fechar-login">Voltar ao site</button>
-                    <p id="erro" style="color: red; text-align: center;"></p>
-                </div>
-
-            </form>
-        </div>
-    </div>
-
-    <div class="modal-imagem-overlay hide" id="modal-imagem-animal">
-        <div class="form-card form-card-login" style="text-align: center;">
-            <h3 id="titulo-modal-animal" style="margin-bottom: 15px;">Foto do Animal</h3>
-            <div style="margin-bottom: 20px;">
-                <img id="img-ampliada" src="" alt="Foto ampliada do animal"
-                    style="max-width: 100%; max-height: 400px; border-radius: 8px;">
             </div>
-            <div class="botoes-form">
-                <button type="button" class="btn-fechar" id="fechar-modal-imagem">Fechar</button>
+            <div class="footer-meta">
+                <p>&copy; <span id="ano">2026</span> Arca de Noé. Todos os direitos reservados.</p>
+                <p>Versão <span>1.3.1
+                </span></p>
+                <p>Desenvolvido por: <a
+                        href="mailto:solucoescorporativorga@gmail.com">solucoescorporativorga@gmail.com</a></p>
             </div>
-        </div>
-    </div>
-    <!-- Modal do Carrossel do Dia-a-Dia -->
-    <div class="modal-imagem-overlay hide" id="modal-diario-carrossel">
-        <div class="form-card form-card-login" style="text-align: center; max-width: 600px; width: 90%;">
-            <h3 id="titulo-modal-diario" style="margin-bottom: 15px; color: var(--cor-texto);">Dia-a-Dia</h3>
-
-            <!-- Container do Carrossel das Fotos -->
-            <div id="carrossel-modal-diario" class="carousel" style="margin-bottom: 15px; position: relative;">
-                <div id="container-itens-modal-diario"></div>
-                <button class="prev">❮</button>
-                <button class="next">❯</button>
-            </div>
-
-            <!-- Descrição da atividade -->
-            <p id="descricao-modal-diario"
-                style="margin-bottom: 20px; color: var(--cor-texto); text-align: left; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px; font-size: 0.95rem;">
-            </p>
-
-            <div class="botoes-form">
-                <button type="button" class="btn-fechar" id="fechar-modal-diario">Fechar</button>
-            </div>
-        </div>
-    </div>
-
-    <footer>
-
-        <div>
-            <p>&copy; ARCA DE NOE. Todos os direitos reservados.</p>
-            <p>VERSÃO: <span>1.2.9</span> </p>
-            <p>DESENVOLVIDO POR: <a href="mailto:solucoescorporativorga@gmail.com">solucoescorporativorga@gmail.com</a>
-            </p>
-        </div>
-        <div>
-            <img src="/assets/imgs/logo_branca-removebg-preview.png" alt="Logo RGA" class="logo-rga"
-                style="max-width: 60px;">
+            <img class="footer-rga" src="assets/imgs/logo_branca-removebg-preview.png" alt="Logo RGA" width="60"
+                height="60" loading="lazy">
         </div>
     </footer>
 
+    <a class="fab-doar" href="#doacoes" aria-label="Doar via Pix"><i data-lucide="hand-coins"></i> Doar</a>
 
-    <script src="scripts/script.js"></script>
+    <!-- ============ DIÁLOGOS ============ -->
+    <dialog id="dlg-solicitacao" class="dlg" aria-labelledby="sol-titulo">
+        <form method="dialog" class="dlg-close-form"><button class="dlg-x" aria-label="Fechar"><i
+                    data-lucide="x"></i></button></form>
+        <div class="dlg-card">
+            <h2 id="sol-titulo">Formulário de Adoção</h2>
+            <p class="dlg-lead" id="sol-lead">Preencha os dados abaixo e entraremos em contato.</p>
+            <form id="form-solicitacao">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="sol-nome">Nome completo</label>
+                        <input type="text" id="sol-nome" name="nome" placeholder="Seu nome" autocomplete="name" required
+                            maxlength="120">
+                    </div>
+                    <div class="form-group">
+                        <label for="sol-email">E-mail</label>
+                        <input type="email" id="sol-email" name="email" placeholder="seu@email.com"
+                            autocomplete="email" inputmode="email" required maxlength="120">
+                    </div>
+                    <div class="form-group">
+                        <label for="sol-telefone">WhatsApp</label>
+                        <input type="tel" id="sol-telefone" name="telefone" placeholder="(00) 00000-0000"
+                            autocomplete="tel-national" inputmode="tel" required maxlength="16">
+                    </div>
+                    <div class="form-group">
+                        <label for="sol-animal">Animal escolhido</label>
+                        <select id="sol-animal" name="animal" required>
+                            <option value="">Selecione...</option>
+                        </select>
+                    </div>
+                </div>
+                <p class="form-msg" id="sol-msg" role="alert" aria-live="assertive"></p>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="sol-enviar"><i data-lucide="send"></i> Enviar
+                        pedido</button>
+                    <button type="button" class="btn btn-ghost" data-close>Cancelar e voltar</button>
+                </div>
+            </form>
+            <div class="sol-sucesso" id="sol-sucesso" hidden>
+                <div class="sol-sucesso-icone"><i data-lucide="heart-handshake"></i></div>
+                <h3>Pedido enviado!</h3>
+                <p id="sol-sucesso-texto">Recebemos seus dados e entraremos em contato em breve.</p>
+                <button type="button" class="btn btn-primary" data-close>Fechar</button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog id="dlg-login" class="dlg dlg--sm" aria-labelledby="login-titulo">
+        <form method="dialog" class="dlg-close-form"><button class="dlg-x" aria-label="Fechar"><i
+                    data-lucide="x"></i></button></form>
+        <div class="dlg-card">
+            <h2 id="login-titulo"><i data-lucide="shield-check"></i> Acesso restrito</h2>
+            <p class="dlg-lead">Área de gestão da Arca.</p>
+            <form id="form-acesso-admin">
+                <div class="form-group">
+                    <label for="admin-user">Usuário</label>
+                    <input type="text" id="admin-user" autocomplete="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="admin-pass">Senha</label>
+                    <input type="password" id="admin-pass" autocomplete="current-password" required>
+                </div>
+                <p class="form-msg" id="erro" role="alert" aria-live="assertive"></p>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" id="btn-entrar">Entrar</button>
+                    <button type="button" class="btn btn-ghost" data-close>Voltar ao site</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <dialog id="dlg-lightbox" class="dlg dlg--lightbox" aria-label="Visualizador de fotos">
+        <button class="dlg-x" type="button" id="lb-fechar" aria-label="Fechar"><i data-lucide="x"></i></button>
+        <button class="lb-nav lb-prev" type="button" id="lb-prev" aria-label="Foto anterior"><i
+                data-lucide="chevron-left"></i></button>
+        <figure class="lb-fig">
+            <img id="lb-img" alt="">
+            <figcaption>
+                <strong id="lb-titulo"></strong>
+                <span id="lb-legenda"></span>
+                <small id="lb-contador"></small>
+            </figcaption>
+        </figure>
+        <button class="lb-nav lb-next" type="button" id="lb-next" aria-label="Próxima foto"><i
+                data-lucide="chevron-right"></i></button>
+    </dialog>
+
+    <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
+    <script src="scripts/script.js" defer></script>
 </body>
 
 </html>
