@@ -351,8 +351,10 @@ function renderAnimais() {
     const situacao = $('#filtro-status-animal').value;
     const itens = estado.animais.filter((a) => {
         const disponivel = a.disponivel !== false;
+        const estrela = a.estrelinha === true;
+        if (situacao === 'estrelinha') return estrela && (!busca || String(a.nome || '').toLowerCase().includes(busca));
         if (situacao === 'disponivel' && !disponivel) return false;
-        if (situacao === 'indisponivel' && disponivel) return false;
+        if (situacao === 'indisponivel' && (disponivel || estrela)) return false;
         return !busca || String(a.nome || '').toLowerCase().includes(busca);
     });
 
@@ -365,6 +367,7 @@ function renderAnimais() {
     lista.innerHTML = itens.map((a) => {
         const p = a.prontuario || {};
         const disponivel = a.disponivel !== false;
+        const estrela = a.estrelinha === true;
         const vacinas = Array.isArray(p.vacinas) && p.vacinas.length ? p.vacinas.join(', ') : '';
         const chips = [
             p.especie ? `<span class="chip"><i data-lucide="dog"></i>${esc(p.especie)}</span>` : '',
@@ -384,7 +387,9 @@ function renderAnimais() {
             <div class="item-body">
                 <div class="request-head">
                     <h3>${esc(a.nome)}</h3>
-                    <button type="button" class="status ${disponivel ? 'status--ok' : 'status--off'}" data-act="status" title="Clique para alterar a situação">${disponivel ? 'Disponível' : 'Adotado / inativo'}</button>
+                    ${estrela
+                        ? `<button type="button" class="status status--star" data-act="estrelinha" title="Clique para desfazer">⭐ Estrelinha${a.dataEstrelinha ? ' · ' + esc(dataBR(a.dataEstrelinha)) : ''}</button>`
+                        : `<button type="button" class="status ${disponivel ? 'status--ok' : 'status--off'}" data-act="status" title="Clique para alterar a situação">${disponivel ? 'Disponível' : 'Adotado / inativo'}</button>`}
                 </div>
                 ${chips ? `<div class="chips">${chips}</div>` : ''}
                 ${p.adotante ? `<p class="item-text"><strong>Adotante:</strong> ${esc(p.adotante)}</p>` : ''}
@@ -395,6 +400,7 @@ function renderAnimais() {
                 <button type="button" class="icon-btn icon-btn--green" data-act="prontuario" title="Prontuário" aria-label="Prontuário"><i data-lucide="stethoscope"></i></button>
                 <button type="button" class="icon-btn" data-act="fotos" title="Fotos (${nFotos})" aria-label="Fotos"><i data-lucide="images"></i></button>
                 <button type="button" class="icon-btn icon-btn--violet" data-act="docs" title="Documentos (${nDocs})" aria-label="Documentos"><i data-lucide="file-text"></i></button>
+                <button type="button" class="icon-btn icon-btn--star" data-act="estrelinha" title="${estrela ? 'Desfazer estrelinha' : 'Marcar como estrelinha'}" aria-label="Estrelinha"><i data-lucide="star"></i></button>
                 <button type="button" class="icon-btn icon-btn--amber" data-act="imprimir" title="Imprimir prontuário" aria-label="Imprimir prontuário"><i data-lucide="printer"></i></button>
                 <button type="button" class="icon-btn icon-btn--danger" data-act="excluir" title="Excluir" aria-label="Excluir"><i data-lucide="trash-2"></i></button>
             </div>
@@ -421,6 +427,7 @@ function iniciarAnimais() {
         ({
             editar: () => abrirModalAnimal(animal),
             status: () => alternarStatusAnimal(animal),
+            estrelinha: () => alternarEstrelinha(animal),
             prontuario: () => abrirModalProntuario(animal),
             fotos: () => abrirModalFotos(animal),
             docs: () => abrirModalDocumentos(animal),
@@ -497,6 +504,49 @@ async function alternarStatusAnimal(animal) {
     } catch (erro) { erroDeRede(erro); }
 }
 
+async function alternarEstrelinha(animal) {
+    const virar = animal.estrelinha !== true;
+    const ok = await confirmar({
+        titulo: virar ? 'Marcar como estrelinha' : 'Desfazer estrelinha',
+        texto: virar
+            ? `Marcar ${animal.nome} como estrelinha? Ela deixa de aparecer para adoção, não recebe mais solicitações e o prontuário continua guardado com a indicação.`
+            : `Desfazer a marcação de estrelinha de ${animal.nome}? Ela continuará indisponível até você marcá-la como disponível.`,
+        rotulo: 'Confirmar', perigo: false
+    });
+    if (!ok) return;
+    try {
+        const resposta = await enviarJson(`/animal/${animal.id}`, 'PUT',
+            virar ? { estrelinha: true } : { estrelinha: false });
+        if (!resposta.ok) { await falhou(resposta, 'Não foi possível alterar. O servidor pode estar na versão antiga.'); return; }
+        toast(virar ? `${animal.nome} agora é uma estrelinha. ⭐` : 'Marcação desfeita.');
+        await carregarAnimais({ silencioso: true });
+        let jaTem = false;
+        if (virar) {
+            try {
+                const lista = await (await fetchAutenticado('/animal/estrelinhas')).json();
+                jaTem = Array.isArray(lista) && lista.some((e) => String(e.nome || '').toUpperCase() === String(animal.nome).toUpperCase());
+            } catch (e) { /* sem a lista, oferece a homenagem mesmo assim */ }
+        }
+        if (virar && !jaTem) {
+            const criar = await confirmar({
+                titulo: 'Criar homenagem?',
+                texto: `Quer também criar a homenagem de ${animal.nome} na página "Estrelinhas" do site, com a foto dela?`,
+                rotulo: 'Criar homenagem', perigo: false
+            });
+            if (criar) {
+                const r = await enviarJson('/animal/estrelinha', 'POST', {
+                    nome: String(animal.nome).toUpperCase(),
+                    descricao: (animal.prontuario && animal.prontuario.info) || '',
+                    foto: ehDataUrl(animal.foto || '') ? animal.foto : null
+                });
+                if (!r.ok) { await falhou(r, 'Não foi possível criar a homenagem.'); return; }
+                toast('Homenagem criada.');
+                if (document.querySelector('#lista-estrelinhas')) carregarEstrelinhas();
+            }
+        }
+    } catch (erro) { erroDeRede(erro); }
+}
+
 async function excluirAnimal(animal) {
     const ok = await confirmar({
         titulo: 'Excluir animal',
@@ -519,7 +569,7 @@ async function abrirModalProntuario(animal) {
         const form = $('#form-prontuario');
         form.reset();
         $('#modal-animal-id').value = animal.id;
-        $('#dlg-prontuario-titulo').textContent = `Prontuário — ${animal.nome}`;
+        $('#dlg-prontuario-titulo').textContent = `Prontuário — ${animal.nome}${animal.estrelinha ? ' ⭐ (estrelinha)' : ''}`;
 
         if (resposta.ok) {
             const p = await resposta.json();
@@ -737,6 +787,7 @@ function imprimirProntuario(animal) {
     </style></head><body>
     <div class="header"><h1>ARCA DE NOÉ</h1><p>Prontuário Médico Veterinário</p></div>
     <div class="content"><div class="foto-column">${fotoHtml}</div><div class="info-column">
+      ${animal.estrelinha ? dado('Situação', '⭐ Estrelinha' + (animal.dataEstrelinha ? ' — ' + esc(dataBR(animal.dataEstrelinha)) : ''), true) : ''}
       ${dado('Nome do animal', esc(animal.nome), true)}
       ${dado('Espécie', esc(p.especie || 'Não informada'))}
       ${dado('Idade estimada', esc(p.idade || 'Não informada'))}
