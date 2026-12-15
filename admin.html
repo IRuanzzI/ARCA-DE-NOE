@@ -40,18 +40,25 @@
         </div>
 
         <nav class="sidebar-nav">
-            <button class="nav-btn active" data-target="dashboard"><i data-lucide="layout-dashboard"></i><span>Início</span></button>
-            <button class="nav-btn" data-target="solicitacoes"><i data-lucide="inbox"></i><span>Solicitações</span><b class="badge" id="badge-contador-solicitacoes" hidden>0</b></button>
-            <button class="nav-btn" data-target="animais"><i data-lucide="paw-print"></i><span>Animais e prontuários</span></button>
+            <button class="nav-btn active" data-target="dashboard"><i
+                    data-lucide="layout-dashboard"></i><span>Início</span></button>
+            <button class="nav-btn" data-target="solicitacoes"><i data-lucide="inbox"></i><span>Solicitações</span><b
+                    class="badge" id="badge-contador-solicitacoes" hidden>0</b></button>
+            <button class="nav-btn" data-target="animais"><i data-lucide="paw-print"></i><span>Animais e
+                    prontuários</span></button>
             <button class="nav-btn" data-target="dia-a-dia"><i data-lucide="camera"></i><span>Dia-a-Dia</span></button>
             <button class="nav-btn" data-target="doacoes"><i data-lucide="wallet"></i><span>Financeiro</span></button>
-            <button class="nav-btn" data-target="estrelinhas"><i data-lucide="star"></i><span>Estrelinhas</span></button>
-            <button class="nav-btn" data-target="documentos"><i data-lucide="folder-open"></i><span>Documentos</span></button>
+            <button class="nav-btn" data-target="estrelinhas"><i
+                    data-lucide="star"></i><span>Estrelinhas</span></button>
+            <button class="nav-btn" data-target="documentos"><i
+                    data-lucide="folder-open"></i><span>Documentos</span></button>
         </nav>
 
         <div class="sidebar-footer">
-            <a class="nav-link-site" href="index.html" target="_blank" rel="noopener"><i data-lucide="external-link"></i><span>Ver o site</span></a>
-            <button type="button" class="btn-sair" id="btn-sair"><i data-lucide="log-out"></i><span>Sair do sistema</span></button>
+            <a class="nav-link-site" href="index.html" target="_blank" rel="noopener"><i
+                    data-lucide="external-link"></i><span>Ver o site</span></a>
+            <button type="button" class="btn-sair" id="btn-sair"><i data-lucide="log-out"></i><span>Sair do
+                    sistema</span></button>
         </div>
     </aside>
     <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
@@ -110,26 +117,48 @@
 
                 <h3 class="subtitle">Atalhos</h3>
                 <div class="shortcuts">
-                    <button type="button" class="shortcut" data-goto="dia-a-dia"><span class="ico ico--amber"><i data-lucide="camera"></i></span><div><strong>Dia-a-Dia</strong><small>Publicar rotina e fotos</small></div></button>
-                    <button type="button" class="shortcut" data-goto="solicitacoes"><span class="ico ico--cyan"><i data-lucide="inbox"></i></span><div><strong>Solicitações</strong><small>Pedidos de adoção e apadrinhamento</small></div></button>
-                    <button type="button" class="shortcut" data-goto="animais"><span class="ico ico--green"><i data-lucide="paw-print"></i></span><div><strong>Animais</strong><small>Cadastro e prontuários</small></div></button>
-                    <button type="button" class="shortcut" data-goto="doacoes"><span class="ico ico--violet"><i data-lucide="wallet"></i></span><div><strong>Financeiro</strong><small>Entradas, saídas e comprovantes</small></div></button>
-                    <button type="button" class="shortcut" data-goto="estrelinhas"><span class="ico ico--rose"><i data-lucide="star"></i></span><div><strong>Estrelinhas</strong><small>Memorial dos animais</small></div></button>
-                    <button type="button" class="shortcut" data-goto="documentos"><span class="ico ico--slate"><i data-lucide="folder-open"></i></span><div><strong>Documentos</strong><small>Estatuto, contratos e atas</small></div></button>
+                    <button type="button" class="shortcut" data-goto="dia-a-dia"><span class="ico ico--amber"><i
+                                data-lucide="camera"></i></span>
+                        <div><strong>Dia-a-Dia</strong><small>Publicar rotina e fotos</small></div>
+                    </button>
+                    <button type="button" class="shortcut" data-goto="solicitacoes"><span class="ico ico--cyan"><i
+                                data-lucide="inbox"></i></span>
+                        <div><strong>Solicitações</strong><small>Pedidos de adoção e apadrinhamento</small></div>
+                    </button>
+                    <button type="button" class="shortcut" data-goto="animais"><span class="ico ico--green"><i
+                                data-lucide="paw-print"></i></span>
+                        <div><strong>Animais</strong><small>Cadastro e prontuários</small></div>
+                    </button>
+                    <button type="button" class="shortcut" data-goto="doacoes"><span class="ico ico--violet"><i
+                                data-lucide="wallet"></i></span>
+                        <div><strong>Financeiro</strong><small>Entradas, saídas e comprovantes</small></div>
+                    </button>
+                    <button type="button" class="shortcut" data-goto="estrelinhas"><span class="ico ico--rose"><i
+                                data-lucide="star"></i></span>
+                        <div><strong>Estrelinhas</strong><small>Memorial dos animais</small></div>
+                    </button>
+                    <button type="button" class="shortcut" data-goto="documentos"><span class="ico ico--slate"><i
+                                data-lucide="folder-open"></i></span>
+                        <div><strong>Documentos</strong><small>Estatuto, contratos e atas</small></div>
+                    </button>
                 </div>
             </section>
 
             <!-- ====================== DIA-A-DIA ====================== -->
             <section id="dia-a-dia" class="admin-section" hidden>
                 <header class="section-head">
-                    <div><h2>Dia-a-Dia</h2><p>Publique a rotina do abrigo. As publicações aparecem no site.</p></div>
+                    <div>
+                        <h2>Dia-a-Dia</h2>
+                        <p>Publique a rotina do abrigo. As publicações aparecem no site.</p>
+                    </div>
                 </header>
 
                 <form id="form-diario" class="panel" novalidate>
                     <h3 class="panel-title"><i data-lucide="square-pen"></i> Nova publicação</h3>
                     <div class="form-group">
                         <label for="descricao-atividade">Descrição da rotina</label>
-                        <textarea id="descricao-atividade" rows="3" maxlength="600" placeholder="O que aconteceu hoje no abrigo?" required></textarea>
+                        <textarea id="descricao-atividade" rows="3" maxlength="600"
+                            placeholder="O que aconteceu hoje no abrigo?" required></textarea>
                     </div>
                     <div class="form-row">
                         <div class="form-group">
@@ -137,13 +166,14 @@
                             <input type="date" id="data" name="data">
                         </div>
                         <div class="form-group">
-                            <label for="fotos">Fotos (uma ou mais)</label>
-                            <input type="file" id="fotos" name="fotos" accept="image/*" multiple required>
+                            <label for="midias-diario">Fotos e vídeos</label>
+                            <input type="file" id="midias-diario" name="midias" accept="image/*,video/*" multiple required>
                         </div>
                     </div>
                     <div class="previews" id="previews-diario"></div>
                     <div class="form-actions">
-                        <button type="submit" class="btn btn-primary" id="btn-publicar"><i data-lucide="upload"></i> Publicar no site</button>
+                        <button type="submit" class="btn btn-primary" id="btn-publicar"><i data-lucide="upload"></i>
+                            Publicar no site</button>
                     </div>
                 </form>
 
@@ -154,7 +184,10 @@
             <!-- ====================== SOLICITAÇÕES ====================== -->
             <section id="solicitacoes" class="admin-section" hidden>
                 <header class="section-head">
-                    <div><h2>Solicitações</h2><p>Pedidos de adoção e apadrinhamento enviados pelo site.</p></div>
+                    <div>
+                        <h2>Solicitações</h2>
+                        <p>Pedidos de adoção e apadrinhamento enviados pelo site.</p>
+                    </div>
                     <div class="tabs" role="tablist" id="filtro-solicitacoes">
                         <button type="button" class="tab active" data-filtro="todas">Todas</button>
                         <button type="button" class="tab" data-filtro="Adoção">Adoção</button>
@@ -167,14 +200,19 @@
             <!-- ====================== ANIMAIS ====================== -->
             <section id="animais" class="admin-section" hidden>
                 <header class="section-head">
-                    <div><h2>Animais e prontuários</h2><p>Cadastro, saúde, fotos e documentos de cada animal.</p></div>
-                    <button type="button" class="btn btn-primary" id="btnAddAnimal"><i data-lucide="plus"></i> Novo animal</button>
+                    <div>
+                        <h2>Animais e prontuários</h2>
+                        <p>Cadastro, saúde, fotos e documentos de cada animal.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btnAddAnimal"><i data-lucide="plus"></i> Novo
+                        animal</button>
                 </header>
 
                 <div class="toolbar">
                     <div class="search">
                         <i data-lucide="search"></i>
-                        <input type="search" id="pesquisa-animal" placeholder="Buscar por nome..." aria-label="Buscar animal por nome">
+                        <input type="search" id="pesquisa-animal" placeholder="Buscar por nome..."
+                            aria-label="Buscar animal por nome">
                     </div>
                     <select id="filtro-status-animal" aria-label="Filtrar por situação">
                         <option value="todos">Todos</option>
@@ -189,14 +227,23 @@
             <!-- ====================== FINANCEIRO ====================== -->
             <section id="doacoes" class="admin-section" hidden>
                 <header class="section-head">
-                    <div><h2>Financeiro</h2><p>Entradas, saídas e comprovantes do mês.</p></div>
-                    <button type="button" class="btn btn-primary" id="btnNovoLancamento"><i data-lucide="plus"></i> Novo lançamento</button>
+                    <div>
+                        <h2>Financeiro</h2>
+                        <p>Entradas, saídas e comprovantes do mês.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btnNovoLancamento"><i data-lucide="plus"></i> Novo
+                        lançamento</button>
                 </header>
 
                 <div class="stats-grid stats-grid--3">
-                    <button type="button" class="stat stat--in" id="card-entradas"><i data-lucide="arrow-up-right"></i><strong id="total-entradas">R$ 0,00</strong><span>entradas do mês</span></button>
-                    <button type="button" class="stat stat--out" id="card-saidas"><i data-lucide="arrow-down-right"></i><strong id="total-saidas">R$ 0,00</strong><span>saídas do mês</span></button>
-                    <div class="stat stat--static"><i data-lucide="wallet"></i><strong id="saldo-total">R$ 0,00</strong><span>saldo do mês</span></div>
+                    <button type="button" class="stat stat--in" id="card-entradas"><i
+                            data-lucide="arrow-up-right"></i><strong id="total-entradas">R$ 0,00</strong><span>entradas
+                            do mês</span></button>
+                    <button type="button" class="stat stat--out" id="card-saidas"><i
+                            data-lucide="arrow-down-right"></i><strong id="total-saidas">R$ 0,00</strong><span>saídas do
+                            mês</span></button>
+                    <div class="stat stat--static"><i data-lucide="wallet"></i><strong id="saldo-total">R$
+                            0,00</strong><span>saldo do mês</span></div>
                 </div>
 
                 <div class="toolbar">
@@ -210,7 +257,16 @@
 
                 <div class="table-wrap">
                     <table class="data-table" id="tabela-financeiro">
-                        <thead><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th class="num">Valor</th><th>Comprovante</th><th class="acoes">Ações</th></tr></thead>
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Descrição</th>
+                                <th>Tipo</th>
+                                <th class="num">Valor</th>
+                                <th>Comprovante</th>
+                                <th class="acoes">Ações</th>
+                            </tr>
+                        </thead>
                         <tbody></tbody>
                     </table>
                 </div>
@@ -219,8 +275,12 @@
             <!-- ====================== ESTRELINHAS ====================== -->
             <section id="estrelinhas" class="admin-section" hidden>
                 <header class="section-head">
-                    <div><h2>Estrelinhas</h2><p>Memorial dos animais que partiram. Aparece no site.</p></div>
-                    <button type="button" class="btn btn-primary" id="btn-nova-estrelinha"><i data-lucide="plus"></i> Nova estrelinha</button>
+                    <div>
+                        <h2>Estrelinhas</h2>
+                        <p>Memorial dos animais que partiram. Aparece no site.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btn-nova-estrelinha"><i data-lucide="plus"></i>
+                        Nova estrelinha</button>
                 </header>
                 <div class="grid grid--cards" id="lista-estrelinhas"></div>
             </section>
@@ -228,21 +288,20 @@
             <!-- ====================== DOCUMENTOS ====================== -->
             <section id="documentos" class="admin-section" hidden>
                 <header class="section-head">
-                    <div><h2>Documentos da associação</h2><p>Estatuto, contratos, atas e outros arquivos (PDF ou imagem).</p></div>
-                </header>
-                <form id="form-documento" class="panel" novalidate>
-                    <h3 class="panel-title"><i data-lucide="file-plus"></i> Adicionar documento</h3>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="nome-ficheiro">Nome do documento</label>
-                            <input type="text" id="nome-ficheiro" name="nome-arquivo" maxlength="120" placeholder="Ex.: Estatuto 2025" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="input-novo-doc">Arquivo</label>
-                            <input type="file" id="input-novo-doc" accept=".pdf,image/*" required>
-                        </div>
+                    <div>
+                        <h2>Documentos da associação</h2>
+                        <p>Estatuto, contratos, atas e outros arquivos (PDF ou imagem).</p>
                     </div>
-                    <div class="form-actions"><button type="submit" class="btn btn-primary" id="btn-upload-doc"><i data-lucide="upload"></i> Enviar documento</button></div>
+                </header>
+                <form id="form-documentos" class="panel" novalidate>
+                    <h3 class="panel-title"><i data-lucide="file-plus"></i> Adicionar documentos</h3>
+                    <div class="form-group">
+                        <label for="input-novos-docs">Arquivos (PDF ou imagem)</label>
+                        <input type="file" id="input-novos-docs" accept=".pdf,image/*" multiple required>
+                    </div>
+                    <div id="lista-nomes-documentos" class="document-upload-list" aria-live="polite"></div>
+                    <div class="form-actions"><button type="submit" class="btn btn-primary" id="btn-upload-doc"><i
+                                data-lucide="upload"></i> Enviar documentos</button></div>
                 </form>
                 <div class="list" id="container-documentos-gerais"></div>
             </section>
@@ -253,10 +312,14 @@
 
     <dialog id="dlg-animal" class="dlg" aria-labelledby="dlg-animal-titulo">
         <form id="form-registro-animal" class="dlg-card">
-            <header class="dlg-head"><h2 id="dlg-animal-titulo">Novo animal</h2><button type="button" class="dlg-x" data-close aria-label="Fechar"><i data-lucide="x"></i></button></header>
+            <header class="dlg-head">
+                <h2 id="dlg-animal-titulo">Novo animal</h2><button type="button" class="dlg-x" data-close
+                    aria-label="Fechar"><i data-lucide="x"></i></button>
+            </header>
             <input type="hidden" id="edita-animal-id">
             <div class="avatar-edit">
-                <img id="preview-foto-atual" src="assets/imgs/placeholder.svg" alt="Foto do animal" width="120" height="120">
+                <img id="preview-foto-atual" src="assets/imgs/placeholder.svg" alt="Foto do animal" width="120"
+                    height="120">
             </div>
             <div class="form-group">
                 <label for="edita-nome">Nome</label>
@@ -275,26 +338,43 @@
 
     <dialog id="dlg-prontuario" class="dlg dlg--lg" aria-labelledby="dlg-prontuario-titulo">
         <form id="form-prontuario" class="dlg-card">
-            <header class="dlg-head"><h2 id="dlg-prontuario-titulo">Prontuário médico</h2><button type="button" class="dlg-x" data-close aria-label="Fechar"><i data-lucide="x"></i></button></header>
+            <header class="dlg-head">
+                <h2 id="dlg-prontuario-titulo">Prontuário médico</h2><button type="button" class="dlg-x" data-close
+                    aria-label="Fechar"><i data-lucide="x"></i></button>
+            </header>
             <input type="hidden" id="modal-animal-id">
             <div class="form-row">
-                <div class="form-group"><label for="modal-especie">Espécie</label><input type="text" id="modal-especie" placeholder="Ex.: Canina"></div>
-                <div class="form-group"><label for="modal-idade">Idade</label><input type="text" id="modal-idade" placeholder="Ex.: 2 anos"></div>
+                <div class="form-group"><label for="modal-especie">Espécie</label><input type="text" id="modal-especie"
+                        placeholder="Ex.: Canina"></div>
+                <div class="form-group"><label for="modal-idade">Idade</label><input type="text" id="modal-idade"
+                        placeholder="Ex.: 2 anos"></div>
             </div>
             <div class="form-row">
-                <div class="form-group"><label for="modal-peso">Peso (kg)</label><input type="number" step="0.1" min="0" id="modal-peso"></div>
-                <div class="form-group"><label for="modal-vacinas">Vacinas</label><input type="text" id="modal-vacinas" placeholder="Ex.: V10, Raiva"></div>
+                <div class="form-group"><label for="modal-peso">Peso (kg)</label><input type="number" step="0.1" min="0"
+                        id="modal-peso"></div>
+                <div class="form-group"><label for="modal-vacinas">Vacinas</label><input type="text" id="modal-vacinas"
+                        placeholder="Ex.: V10, Raiva"></div>
             </div>
             <div class="form-row">
-                <div class="form-group"><label for="modal-castrado">Castrado</label><select id="modal-castrado"><option value="true">Sim</option><option value="false">Não</option></select></div>
-                <div class="form-group"><label for="modal-vacinado">Vacinado</label><select id="modal-vacinado"><option value="true">Sim</option><option value="false">Não</option></select></div>
+                <div class="form-group"><label for="modal-castrado">Castrado</label><select id="modal-castrado">
+                        <option value="true">Sim</option>
+                        <option value="false">Não</option>
+                    </select></div>
+                <div class="form-group"><label for="modal-vacinado">Vacinado</label><select id="modal-vacinado">
+                        <option value="true">Sim</option>
+                        <option value="false">Não</option>
+                    </select></div>
             </div>
             <div class="form-row">
-                <div class="form-group"><label for="modal-entrada">Data de entrada</label><input type="date" id="modal-entrada"></div>
-                <div class="form-group"><label for="modal-saida">Data de saída</label><input type="date" id="modal-saida"></div>
+                <div class="form-group"><label for="modal-entrada">Data de entrada</label><input type="date"
+                        id="modal-entrada"></div>
+                <div class="form-group"><label for="modal-saida">Data de saída</label><input type="date"
+                        id="modal-saida"></div>
             </div>
-            <div class="form-group"><label for="modal-adotante">Adotante</label><input type="text" id="modal-adotante" placeholder="Nome do adotante"></div>
-            <div class="form-group"><label for="modal-info">Informações adicionais</label><textarea id="modal-info" rows="3" placeholder="Histórico, doenças, alergias..."></textarea></div>
+            <div class="form-group"><label for="modal-adotante">Adotante</label><input type="text" id="modal-adotante"
+                    placeholder="Nome do adotante"></div>
+            <div class="form-group"><label for="modal-info">Informações adicionais</label><textarea id="modal-info"
+                    rows="3" placeholder="Histórico, doenças, alergias..."></textarea></div>
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary" id="btn-salvar-prontuario">Salvar prontuário</button>
                 <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
@@ -304,10 +384,14 @@
 
     <dialog id="dlg-fotos" class="dlg dlg--lg" aria-labelledby="dlg-fotos-titulo">
         <div class="dlg-card">
-            <header class="dlg-head"><h2 id="dlg-fotos-titulo">Fotos do prontuário</h2><button type="button" class="dlg-x" data-close aria-label="Fechar"><i data-lucide="x"></i></button></header>
+            <header class="dlg-head">
+                <h2 id="dlg-fotos-titulo">Fotos do prontuário</h2><button type="button" class="dlg-x" data-close
+                    aria-label="Fechar"><i data-lucide="x"></i></button>
+            </header>
             <div class="upload-row">
                 <input type="file" id="input-nova-foto" accept="image/*" aria-label="Nova foto">
-                <button type="button" class="btn btn-primary" id="btn-add-foto"><i data-lucide="upload"></i> Enviar</button>
+                <button type="button" class="btn btn-primary" id="btn-add-foto"><i data-lucide="upload"></i>
+                    Enviar</button>
             </div>
             <div class="photo-grid" id="container-fotos"></div>
         </div>
@@ -315,10 +399,14 @@
 
     <dialog id="dlg-documentos" class="dlg dlg--lg" aria-labelledby="dlg-docs-titulo">
         <div class="dlg-card">
-            <header class="dlg-head"><h2 id="dlg-docs-titulo">Documentos e receitas</h2><button type="button" class="dlg-x" data-close aria-label="Fechar"><i data-lucide="x"></i></button></header>
+            <header class="dlg-head">
+                <h2 id="dlg-docs-titulo">Documentos e receitas</h2><button type="button" class="dlg-x" data-close
+                    aria-label="Fechar"><i data-lucide="x"></i></button>
+            </header>
             <div class="upload-row">
                 <input type="file" id="input-novo-doc-prontuario" accept=".pdf,image/*" aria-label="Novo documento">
-                <button type="button" class="btn btn-primary" id="btn-add-doc"><i data-lucide="upload"></i> Enviar</button>
+                <button type="button" class="btn btn-primary" id="btn-add-doc"><i data-lucide="upload"></i>
+                    Enviar</button>
             </div>
             <div class="list" id="container-documentos"></div>
         </div>
@@ -326,16 +414,27 @@
 
     <dialog id="dlg-lancamento" class="dlg" aria-labelledby="dlg-lanc-titulo">
         <form id="form-registro-financeiro" class="dlg-card">
-            <header class="dlg-head"><h2 id="dlg-lanc-titulo">Novo lançamento</h2><button type="button" class="dlg-x" data-close aria-label="Fechar"><i data-lucide="x"></i></button></header>
+            <header class="dlg-head">
+                <h2 id="dlg-lanc-titulo">Novo lançamento</h2><button type="button" class="dlg-x" data-close
+                    aria-label="Fechar"><i data-lucide="x"></i></button>
+            </header>
             <div class="form-row">
-                <div class="form-group"><label for="fin-tipo">Tipo</label><select id="fin-tipo" required><option value="ENTRADA">Entrada (doação, patrocínio...)</option><option value="SAIDA">Saída (ração, veterinário, contas...)</option></select></div>
-                <div class="form-group"><label for="fin-valor">Valor (R$)</label><input type="number" id="fin-valor" step="0.01" min="0.01" placeholder="0,00" required></div>
+                <div class="form-group"><label for="fin-tipo">Tipo</label><select id="fin-tipo" required>
+                        <option value="ENTRADA">Entrada (doação, patrocínio...)</option>
+                        <option value="SAIDA">Saída (ração, veterinário, contas...)</option>
+                    </select></div>
+                <div class="form-group"><label for="fin-valor">Valor (R$)</label><input type="number" id="fin-valor"
+                        step="0.01" min="0.01" placeholder="0,00" required></div>
             </div>
             <div class="form-row">
-                <div class="form-group"><label for="fin-data">Data</label><input type="date" id="fin-data" required></div>
-                <div class="form-group"><label for="fin-comprovante">Comprovante <small>(opcional)</small></label><input type="file" id="fin-comprovante" accept="image/*,.pdf"></div>
+                <div class="form-group"><label for="fin-data">Data</label><input type="date" id="fin-data" required>
+                </div>
+                <div class="form-group"><label for="fin-comprovante">Comprovante <small>(opcional)</small></label><input
+                        type="file" id="fin-comprovante" accept="image/*,.pdf"></div>
             </div>
-            <div class="form-group"><label for="fin-descricao">Descrição (doador / motivo)</label><input type="text" id="fin-descricao" maxlength="160" placeholder="Ex.: Doação Maria Silva (Pix) / Compra de ração" required></div>
+            <div class="form-group"><label for="fin-descricao">Descrição (doador / motivo)</label><input type="text"
+                    id="fin-descricao" maxlength="160" placeholder="Ex.: Doação Maria Silva (Pix) / Compra de ração"
+                    required></div>
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary" id="btn-salvar-lanc">Salvar lançamento</button>
                 <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
@@ -345,10 +444,17 @@
 
     <dialog id="dlg-estrelinha" class="dlg" aria-labelledby="dlg-estrela-titulo">
         <form id="form-estrelinha" class="dlg-card">
-            <header class="dlg-head"><h2 id="dlg-estrela-titulo">Nova estrelinha</h2><button type="button" class="dlg-x" data-close aria-label="Fechar"><i data-lucide="x"></i></button></header>
-            <div class="form-group"><label for="nome-estrelinha">Nome do animal</label><input type="text" id="nome-estrelinha" maxlength="80" placeholder="Ex.: Lindinha" required></div>
-            <div class="form-group"><label for="descricao-estrelinha">Mensagem / data</label><textarea id="descricao-estrelinha" rows="3" maxlength="300" placeholder="Mensagem de saudade ou data de falecimento..."></textarea></div>
-            <div class="form-group"><label for="foto-estrelinha">Foto <small>(recomendado)</small></label><input type="file" id="foto-estrelinha" accept="image/*"></div>
+            <header class="dlg-head">
+                <h2 id="dlg-estrela-titulo">Nova estrelinha</h2><button type="button" class="dlg-x" data-close
+                    aria-label="Fechar"><i data-lucide="x"></i></button>
+            </header>
+            <div class="form-group"><label for="nome-estrelinha">Nome do animal</label><input type="text"
+                    id="nome-estrelinha" maxlength="80" placeholder="Ex.: Lindinha" required></div>
+            <div class="form-group"><label for="descricao-estrelinha">Mensagem / data</label><textarea
+                    id="descricao-estrelinha" rows="3" maxlength="300"
+                    placeholder="Mensagem de saudade ou data de falecimento..."></textarea></div>
+            <div class="form-group"><label for="foto-estrelinha">Foto <small>(recomendado)</small></label><input
+                    type="file" id="foto-estrelinha" accept="image/*"></div>
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary" id="btn-salvar-estrela">Salvar homenagem</button>
                 <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
@@ -370,12 +476,15 @@
 
     <dialog id="dlg-lightbox" class="dlg dlg--lightbox" aria-label="Visualizador de fotos">
         <button class="dlg-x lb-x" type="button" id="lb-fechar" aria-label="Fechar"><i data-lucide="x"></i></button>
-        <button class="lb-nav" type="button" id="lb-prev" aria-label="Foto anterior"><i data-lucide="chevron-left"></i></button>
+        <button class="lb-nav" type="button" id="lb-prev" aria-label="Foto anterior"><i
+                data-lucide="chevron-left"></i></button>
         <figure class="lb-fig">
             <img id="lb-img" alt="">
-            <figcaption><strong id="lb-titulo"></strong><span id="lb-legenda"></span><small id="lb-contador"></small></figcaption>
+            <figcaption><strong id="lb-titulo"></strong><span id="lb-legenda"></span><small id="lb-contador"></small>
+            </figcaption>
         </figure>
-        <button class="lb-nav" type="button" id="lb-next" aria-label="Próxima foto"><i data-lucide="chevron-right"></i></button>
+        <button class="lb-nav" type="button" id="lb-next" aria-label="Próxima foto"><i
+                data-lucide="chevron-right"></i></button>
     </dialog>
 
     <div class="toasts" id="toasts" role="status" aria-live="polite"></div>

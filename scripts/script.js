@@ -441,6 +441,7 @@ async function enviarSolicitacao(evento) {
     const nome = $('#sol-nome').value.trim();
     const email = $('#sol-email').value.trim();
     const telefone = $('#sol-telefone').value.trim();
+    const endereco = $('#sol-endereco').value.trim();
     const animalId = $('#sol-animal').value;
 
     if (!animalId) { msg.textContent = 'Selecione o animal desejado na lista.'; return; }
@@ -455,7 +456,7 @@ async function enviarSolicitacao(evento) {
         const resposta = await fetch(`${API_URL}/animal/solicitacao/${encodeURIComponent(animalId)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ nome, email, telefone, tipo: tipoSolicitacao })
+            body: JSON.stringify({ nome, email, telefone, endereco: endereco || null, tipo: tipoSolicitacao })
         });
         if (resposta.ok) {
             form.reset();
@@ -502,6 +503,19 @@ function fotosDoPost(post) {
     return [];
 }
 
+function videoSeguro(src) {
+    if (typeof src !== 'string') return '';
+    const url = src.trim();
+    return /^data:video\/[a-z0-9.+-]+;base64,/i.test(url) || /^https:\/\//i.test(url) || /^\/?assets\//i.test(url)
+        ? url
+        : '';
+}
+
+function videosDoPost(post) {
+    const videos = Array.isArray(post.video) ? post.video : [post.video];
+    return videos.map(videoSeguro).filter(Boolean);
+}
+
 async function carregarDiaADia() {
     const container = $('#dia-a-dia-dinamico');
     try {
@@ -513,14 +527,24 @@ async function carregarDiaADia() {
         }
         container.innerHTML = posts.map((post, i) => {
             const fotos = fotosDoPost(post);
-            const capa = fotos[0] || PLACEHOLDER;
+            const videos = videosDoPost(post);
+            const totalMidias = fotos.length + videos.length;
             const data = dataBR(post.data);
+            const fotosHtml = fotos.map((src, indice) => `
+                <button type="button" class="card-photo" data-post="${i}" data-photo-index="${indice}"
+                    aria-label="Abrir foto ${indice + 1} da publicação${data ? ' de ' + esc(data) : ''}">
+                    <img src="${esc(src)}" alt="Foto ${indice + 1} da rotina${data ? ' em ' + esc(data) : ''}" loading="lazy" decoding="async">
+                    ${indice === 0 && totalMidias > 1 ? `<span class="card-badge">${totalMidias} mídias</span>` : ''}
+                </button>`).join('');
+            const videosHtml = videos.map((src, indice) => `
+                <video class="post-video" controls playsinline preload="metadata"
+                    aria-label="Vídeo ${indice + 1} da rotina${data ? ' em ' + esc(data) : ''}" src="${esc(src)}"></video>`).join('');
             return `
             <article class="card card--post">
-                <button type="button" class="card-photo" data-post="${i}" aria-label="Abrir publicação${data ? ' de ' + esc(data) : ''}">
-                    <img src="${esc(capa)}" alt="Rotina no abrigo${data ? ' em ' + esc(data) : ''}" loading="lazy" decoding="async">
-                    ${fotos.length > 1 ? `<span class="card-badge"><i data-lucide="images"></i> ${fotos.length} fotos</span>` : ''}
-                </button>
+                <div class="post-media">
+                    ${fotosHtml}${videosHtml}
+                    ${totalMidias ? '' : `<div class="post-media-placeholder"><img src="${PLACEHOLDER}" alt="Publicação sem mídia"></div>`}
+                </div>
                 <div class="card-body">
                     ${data ? `<span class="card-date">${esc(data)}</span>` : ''}
                     <p class="card-text">${esc(post.descricao || 'Rotina de amor no abrigo.')}</p>
@@ -538,7 +562,7 @@ async function carregarDiaADia() {
             const data = dataBR(post.data);
             abrirLightbox(
                 fotos.map((src, n) => ({ src, alt: `Foto ${n + 1} do dia a dia`, legenda: post.descricao || '' })),
-                0,
+                Number(botao.dataset.photoIndex) || 0,
                 data ? `Dia-a-dia · ${data}` : 'Dia-a-dia no abrigo'
             );
         };

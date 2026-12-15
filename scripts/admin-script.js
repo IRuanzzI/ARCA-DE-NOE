@@ -825,23 +825,48 @@ function fotosDoPost(post) {
     return [];
 }
 
+function videoSeguro(src) {
+    if (typeof src !== 'string') return '';
+    const url = src.trim();
+    return /^data:video\/[a-z0-9.+-]+;base64,/i.test(url) || /^https:\/\//i.test(url) || /^\/?assets\//i.test(url)
+        ? url
+        : '';
+}
+
+function videosDoPost(post) {
+    const videos = Array.isArray(post.video) ? post.video : [post.video];
+    return videos.map(videoSeguro).filter(Boolean);
+}
+
+
 function renderDiario() {
     const lista = $('#lista-diario');
     if (!estado.diario.length) { lista.innerHTML = vazio('Nenhuma publicação ainda', 'Use o formulário acima para publicar a primeira rotina.'); return; }
     lista.innerHTML = estado.diario.map((post) => {
         const fotos = fotosDoPost(post);
+        const videos = videosDoPost(post);
+        const totalMidias = fotos.length + videos.length;
+        const fotosHtml = fotos.map((src, indice) => `
+            <button type="button" class="item-photo" data-act="ver" data-indice-foto="${indice}"
+                aria-label="Ver foto ${indice + 1} da publicação">
+                <img src="${esc(src)}" alt="Foto ${indice + 1} da publicação" loading="lazy" decoding="async">
+                ${indice === 0 && totalMidias > 1 ? `<span class="item-tag">${totalMidias} mídias</span>` : ''}
+            </button>`).join('');
+        const videosHtml = videos.map((src, indice) => `
+            <video class="diario-video" controls playsinline preload="metadata"
+                aria-label="Vídeo ${indice + 1} da publicação" src="${esc(src)}"></video>`).join('');
         return `
         <article class="item" data-id="${esc(post.id)}">
-            <button type="button" class="item-photo" data-act="ver" aria-label="Ver fotos da publicação">
-                <img src="${esc(fotos[0] || PLACEHOLDER)}" alt="Capa da publicação" loading="lazy" decoding="async">
-                ${fotos.length > 1 ? `<span class="item-tag"><i data-lucide="images"></i>${fotos.length} fotos</span>` : ''}
-            </button>
+            <div class="diario-media">
+                ${fotosHtml}${videosHtml}
+                ${totalMidias ? '' : `<div class="item-photo"><img src="${PLACEHOLDER}" alt="Publicação sem mídia"></div>`}
+            </div>
             <div class="item-body">
                 ${post.data ? `<span class="status status--info" style="align-self:flex-start">${esc(dataBR(post.data))}</span>` : ''}
                 <p class="item-text">${esc(post.descricao || '')}</p>
             </div>
             <div class="item-actions">
-                <button type="button" class="btn btn-ghost btn-sm grow" data-act="ver"><i data-lucide="eye"></i> Ver fotos</button>
+                ${fotos.length ? `<button type="button" class="btn btn-ghost btn-sm grow" data-act="ver"><i data-lucide="eye"></i> Ver ${fotos.length} foto(s)</button>` : ''}
                 <button type="button" class="icon-btn icon-btn--danger" data-act="excluir" title="Apagar publicação" aria-label="Apagar publicação"><i data-lucide="trash-2"></i></button>
             </div>
         </article>`;
@@ -852,16 +877,7 @@ function renderDiario() {
 function iniciarDiario() {
     $('#data').value = hojeISO();
     $('#form-diario').addEventListener('submit', publicarDiario);
-    $('#fotos').addEventListener('change', (e) => {
-        const caixa = $('#previews-diario');
-        caixa.innerHTML = '';
-        Array.from(e.target.files).slice(0, 12).forEach((arquivo) => {
-            const img = document.createElement('img');
-            img.alt = arquivo.name;
-            img.src = URL.createObjectURL(arquivo);
-            caixa.appendChild(img);
-        });
-    });
+    $('#midias-diario').addEventListener('change', (e) => mostrarPreviewsDiario(Array.from(e.target.files)));
     $('#lista-diario').addEventListener('click', async (e) => {
         const alvo = e.target.closest('[data-act]');
         if (!alvo) return;
@@ -869,8 +885,9 @@ function iniciarDiario() {
         if (!post) return;
         if (alvo.dataset.act === 'ver') {
             const fotos = fotosDoPost(post);
-            abrirLightbox(fotos.map((src) => ({ src, legenda: post.descricao || '' })), 0, post.data ? `Rotina — ${dataBR(post.data)}` : 'Rotina');
-        } else if (await confirmar({ titulo: 'Apagar publicação', texto: 'Apagar esta publicação e as fotos dela? Ela sai do site.' })) {
+            const indice = Number(alvo.dataset.indiceFoto) || 0;
+            abrirLightbox(fotos.map((src) => ({ src, legenda: post.descricao || '' })), indice, post.data ? `Rotina — ${dataBR(post.data)}` : 'Rotina');
+        } else if (await confirmar({ titulo: 'Apagar publicação', texto: 'Apagar esta publicação e as mídias dela? Ela sai do site.' })) {
             try {
                 const resposta = await fetchAutenticado(`/diario/${post.id}`, { method: 'DELETE' });
                 if (!resposta.ok) { await falhou(resposta, 'Não foi possível apagar a publicação.'); return; }
@@ -881,21 +898,62 @@ function iniciarDiario() {
     });
 }
 
+let previewsDiarioUrls = [];
+
+function limparPreviewsDiario() {
+    previewsDiarioUrls.forEach((url) => URL.revokeObjectURL(url));
+    previewsDiarioUrls = [];
+    $('#previews-diario').replaceChildren();
+}
+
+function mostrarPreviewsDiario(arquivos) {
+    limparPreviewsDiario();
+    const caixa = $('#previews-diario');
+    arquivos.forEach((arquivo) => {
+        const url = URL.createObjectURL(arquivo);
+        previewsDiarioUrls.push(url);
+        if (arquivo.type.startsWith('video/')) {
+            const video = document.createElement('video');
+            video.controls = true;
+            video.playsInline = true;
+            video.preload = 'metadata';
+            video.src = url;
+            video.setAttribute('aria-label', `Prévia de ${arquivo.name}`);
+            caixa.appendChild(video);
+        } else {
+            const img = document.createElement('img');
+            img.alt = arquivo.name;
+            img.src = url;
+            caixa.appendChild(img);
+        }
+    });
+}
+
 async function publicarDiario(e) {
     e.preventDefault();
     const descricao = $('#descricao-atividade').value.trim();
     const data = $('#data').value || hojeISO();
-    const arquivos = Array.from($('#fotos').files);
+    const arquivos = Array.from($('#midias-diario').files);
+    const fotosArquivo = arquivos.filter((arquivo) => arquivo.type.startsWith('image/'));
+    const videosArquivo = arquivos.filter((arquivo) => arquivo.type.startsWith('video/'));
     if (!descricao) { toast('Escreva uma descrição para a rotina.', 'erro'); return; }
-    if (!arquivos.length) { toast('Selecione ao menos uma foto.', 'erro'); return; }
+    if (!arquivos.length) { toast('Selecione ao menos uma foto ou vídeo.', 'erro'); return; }
+    if (fotosArquivo.length + videosArquivo.length !== arquivos.length) {
+        toast('Selecione apenas arquivos de imagem ou vídeo.', 'erro');
+        return;
+    }
 
     await comBotao($('#btn-publicar'), 'Publicando...', async () => {
-        const fotos = await Promise.all(arquivos.map((a) => comprimirImagem(a, 1080, 0.7)));
-        const resposta = await enviarJson('/diario/create', 'POST', { foto: fotos, descricao, data });
+        const fotos = [];
+        const videos = [];
+        for (const arquivo of fotosArquivo) fotos.push(await comprimirImagem(arquivo, 1080, 0.7));
+        for (const arquivo of videosArquivo) videos.push(await lerArquivo(arquivo));
+
+        const resposta = await enviarJson('/diario/create', 'POST', { foto: fotos, video: videos, descricao, data });
         if (!resposta.ok) { await falhou(resposta, 'Não foi possível publicar a rotina.'); return; }
         $('#form-diario').reset();
         $('#data').value = hojeISO();
-        $('#previews-diario').innerHTML = '';
+        limparPreviewsDiario();
         toast('Rotina publicada no site!');
         carregarDiarioAdmin({ silencioso: true });
     });
@@ -939,6 +997,7 @@ function renderSolicitacoes() {
                 <div class="request-lines">
                     <div><i data-lucide="mail"></i>${s.email ? `<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>` : '—'}</div>
                     <div><i data-lucide="phone"></i>${wa ? `<a href="${esc(wa)}" target="_blank" rel="noopener">${esc(s.telefone)}</a>` : esc(s.telefone || '—')}</div>
+                    ${s.endereco ? `<div><i data-lucide="map-pin"></i>${esc(s.endereco)}</div>` : ''}
                 </div>
             </div>
             <div class="item-actions">
@@ -1142,6 +1201,8 @@ async function salvarEstrelinha(e) {
 }
 
 /* ------------------------------------------------------------------ documentos gerais */
+let documentosLote = [];
+
 async function carregarDocumentosGerais() {
     const c = $('#container-documentos-gerais');
     try {
@@ -1158,7 +1219,8 @@ async function carregarDocumentosGerais() {
 }
 
 function iniciarDocumentos() {
-    $('#form-documento').addEventListener('submit', adicionarDocumentoARCA);
+    $('#input-novos-docs').addEventListener('change', prepararDocumentosLote);
+    $('#form-documentos').addEventListener('submit', adicionarDocumentosARCA);
     $('#container-documentos-gerais').addEventListener('click', async (e) => {
         const alvo = e.target.closest('button[data-id]');
         if (!alvo) return;
@@ -1172,20 +1234,84 @@ function iniciarDocumentos() {
     });
 }
 
-async function adicionarDocumentoARCA(e) {
+async function adicionarDocumentosARCA(e) {
     e.preventDefault();
-    const arquivo = $('#input-novo-doc').files[0];
-    const nome = $('#nome-ficheiro').value.trim();
-    if (!nome) { toast('Dê um nome ao documento.', 'erro'); return; }
-    if (!arquivo) { toast('Selecione um arquivo primeiro.', 'erro'); return; }
+    if (!documentosLote.length) { toast('Selecione ao menos um arquivo.', 'erro'); return; }
+    if (documentosLote.some((documento) => !documento.nome.trim())) {
+        toast('Informe um nome para cada documento.', 'erro');
+        return;
+    }
+
     await comBotao($('#btn-upload-doc'), 'Enviando...', async () => {
-        const resposta = await enviarJson('/documentos/newDocument', 'POST', { nome, arquivo: await lerArquivo(arquivo) });
-        if (!resposta.ok) { await falhou(resposta, 'Não foi possível salvar o documento.'); return; }
-        $('#form-documento').reset();
-        toast('Documento salvo.');
-        carregarDocumentosGerais();
+        const documentos = [];
+        for (const documento of documentosLote) {
+            documentos.push({
+                nome: documento.nome.trim(),
+                arquivo: await lerArquivo(documento.arquivo)
+            });
+        }
+
+        const resposta = await enviarJson('/documentos/lote', 'POST', documentos);
+        if (!resposta.ok) { await falhou(resposta, 'Não foi possível salvar os documentos.'); return; }
+
+        const total = documentos.length;
+        documentosLote = [];
+        $('#form-documentos').reset();
+        renderizarNomesDocumentos();
+        toast(`${total} documento(s) salvo(s).`);
+        await carregarDocumentosGerais();
     });
 }
+
+function nomeInicialDocumento(nomeArquivo) {
+    const ponto = nomeArquivo.lastIndexOf('.');
+    const nome = ponto > 0 ? nomeArquivo.slice(0, ponto) : nomeArquivo;
+    return nome.slice(0, 120);
+}
+
+function prepararDocumentosLote(e) {
+    documentosLote = Array.from(e.target.files, (arquivo) => ({
+        arquivo,
+        nome: nomeInicialDocumento(arquivo.name)
+    }));
+    renderizarNomesDocumentos();
+}
+
+function renderizarNomesDocumentos() {
+    const lista = $('#lista-nomes-documentos');
+    lista.replaceChildren();
+
+    documentosLote.forEach((documento, indice) => {
+        const linha = document.createElement('div');
+        linha.className = 'document-upload-row';
+
+        const arquivo = document.createElement('span');
+        arquivo.className = 'document-upload-file';
+        arquivo.textContent = documento.arquivo.name;
+
+        const grupo = document.createElement('div');
+        grupo.className = 'form-group';
+
+        const id = `nome-documento-lote-${indice}`;
+        const rotulo = document.createElement('label');
+        rotulo.htmlFor = id;
+        rotulo.textContent = 'Nome do documento';
+
+        const campo = document.createElement('input');
+        campo.type = 'text';
+        campo.id = id;
+        campo.className = 'document-upload-name';
+        campo.maxLength = 120;
+        campo.required = true;
+        campo.value = documento.nome;
+        campo.addEventListener('input', () => { documento.nome = campo.value; });
+
+        grupo.append(rotulo, campo);
+        linha.append(arquivo, grupo);
+        lista.append(linha);
+    });
+}
+
 
 /* ------------------------------------------------------------------ início */
 function iniciar() {

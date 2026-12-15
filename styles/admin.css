@@ -137,6 +137,10 @@ svg.lucide, [data-lucide] { width: 20px; height: 20px; flex: 0 0 auto; }
 
 .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.document-upload-list { display: grid; gap: 10px; }
+.document-upload-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-2); }
+.document-upload-file { color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+.document-upload-row .form-group { margin: 0; }
 .form-group label { font-size: .78rem; font-weight: 600; color: var(--muted); letter-spacing: .02em; }
 .form-group label small { font-weight: 400; }
 input[type="text"], input[type="number"], input[type="date"], input[type="month"], input[type="search"], input[type="email"], select, textarea {
@@ -216,6 +220,9 @@ button.stat:hover { transform: translateY(-3px); border-color: rgba(75, 192, 232
 .item-photo { position: relative; display: block; width: 100%; padding: 0; border: 0; aspect-ratio: 16 / 10; background: var(--bg-3); overflow: hidden; }
 .item-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
 button.item-photo:hover img { transform: scale(1.05); }
+.diario-media { display: flex; gap: 10px; padding: 10px 10px 0; overflow-x: auto; scroll-snap-type: x mandatory; }
+.diario-media > * { flex: 0 0 100%; width: 100%; aspect-ratio: 16 / 10; scroll-snap-align: start; }
+.diario-video { border-radius: 12px; background: #000; object-fit: contain; }
 .item-tag { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: rgba(4, 12, 24, .78); font-size: .76rem; font-weight: 600; }
 .item-tag svg { width: 14px; height: 14px; }
 .item-body { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; flex: 1; }
@@ -251,6 +258,7 @@ button.status:hover { filter: brightness(1.2); }
 
 .previews { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
 .previews img { width: 76px; height: 76px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+.previews video { width: 160px; height: 100px; object-fit: contain; background: #000; border: 1px solid var(--line); border-radius: 12px; }
 
 .list { display: grid; gap: 10px; margin-top: 18px; }
 .list-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 16px; border-radius: var(--radius-sm); background: var(--card); border: 1px solid var(--line); }
@@ -334,6 +342,7 @@ button.status:hover { filter: brightness(1.2); }
 }
 @media (max-width: 640px) {
     .form-row { grid-template-columns: 1fr; gap: 0; }
+    .document-upload-row { grid-template-columns: 1fr; gap: 6px; }
     .user-info { display: none; }
     .welcome img { display: none; }
     .grid--cards, .grid--animals { grid-template-columns: 1fr; }
