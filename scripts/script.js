@@ -506,6 +506,8 @@ function fotosDoPost(post) {
 function videoSeguro(src) {
     if (typeof src !== 'string') return '';
     const url = src.trim();
+    // Vídeos enviados ficam no servidor da API, que devolve só o caminho
+    if (url.startsWith('/diario/videos/')) return API_URL + url;
     return /^data:video\/[a-z0-9.+-]+;base64,/i.test(url) || /^https:\/\//i.test(url) || /^\/?assets\//i.test(url)
         ? url
         : '';

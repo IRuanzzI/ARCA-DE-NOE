@@ -462,6 +462,15 @@
         </form>
     </dialog>
 
+    <dialog id="dlg-envio" class="dlg dlg--sm" data-fixo aria-labelledby="envio-titulo">
+        <div class="dlg-card dlg-card--center">
+            <h2 id="envio-titulo">Enviando vídeo</h2>
+            <strong class="envio-pct" id="envio-pct">0%</strong>
+            <progress class="envio-barra" id="envio-barra" max="100" value="0" aria-labelledby="envio-titulo"></progress>
+            <p id="envio-texto" role="status"></p>
+        </div>
+    </dialog>
+
     <dialog id="dlg-confirmar" class="dlg dlg--sm" aria-labelledby="confirmar-titulo">
         <div class="dlg-card dlg-card--center">
             <div class="confirm-icon"><i data-lucide="triangle-alert"></i></div>

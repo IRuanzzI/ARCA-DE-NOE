@@ -136,7 +136,9 @@ function iniciarDialogos() {
         dlg.addEventListener('close', () => {
             if (!$$('dialog.dlg[open]').length) document.body.classList.remove('no-scroll');
         });
-        dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+        // data-fixo: não fecha por Esc nem clique fora (ex.: envio em andamento)
+        if (dlg.hasAttribute('data-fixo')) dlg.addEventListener('cancel', (e) => e.preventDefault());
+        else dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
         $$('[data-close]', dlg).forEach((b) => b.addEventListener('click', () => dlg.close()));
     });
 }
@@ -209,7 +211,8 @@ async function fetchAutenticado(endpoint, opcoes = {}) {
     const token = localStorage.getItem('jwt_token');
     const headers = Object.assign({}, opcoes.headers);
     if (token) headers.Authorization = `Bearer ${token}`;
-    if (opcoes.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    // Com FormData o navegador define o Content-Type (com o boundary) sozinho
+    if (opcoes.body && !(opcoes.body instanceof FormData) && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
     const resposta = await fetch(`${API_URL}${endpoint}`, Object.assign({}, opcoes, { headers }));
     // 401 = token vencido/inválido. (403 = logado sem permissão: NÃO desloga, só avisa.)
     if (resposta.status === 401) encerrarSessao('Sua sessão expirou. Entre novamente.');
@@ -828,6 +831,8 @@ function fotosDoPost(post) {
 function videoSeguro(src) {
     if (typeof src !== 'string') return '';
     const url = src.trim();
+    // Vídeos enviados ficam no servidor da API, que devolve só o caminho
+    if (url.startsWith('/diario/videos/')) return API_URL + url;
     return /^data:video\/[a-z0-9.+-]+;base64,/i.test(url) || /^https:\/\//i.test(url) || /^\/?assets\//i.test(url)
         ? url
         : '';
@@ -929,6 +934,51 @@ function mostrarPreviewsDiario(arquivos) {
     });
 }
 
+/* ------------------------------------------------------------------ envio de vídeo com progresso */
+const avisarSaida = (e) => { e.preventDefault(); e.returnValue = ''; };
+
+function mostrarProgresso(pct, posicao) {
+    const enviado = pct >= 100;
+    $('#envio-titulo').textContent = enviado ? 'Processando vídeo' : 'Enviando vídeo';
+    $('#envio-pct').textContent = `${pct}%`;
+    $('#envio-barra').value = pct;
+    $('#envio-barra').classList.toggle('processando', enviado);
+    $('#envio-texto').textContent = `${posicao}${enviado
+        ? 'Vídeo recebido. O servidor está comprimindo, o que pode levar alguns minutos.'
+        : 'Não feche esta página.'}`;
+}
+
+// fetch não informa o progresso do envio; por isso o vídeo vai por XMLHttpRequest
+function enviarVideo(endpoint, corpo, posicao = '') {
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `${API_URL}${endpoint}`);
+        const token = localStorage.getItem('jwt_token');
+        if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+        const encerrar = () => {
+            window.removeEventListener('beforeunload', avisarSaida);
+            $('#dlg-envio').close();
+        };
+        xhr.upload.onprogress = (e) => {
+            // 100% só quando o envio termina de fato (evento load abaixo)
+            if (e.lengthComputable) mostrarProgresso(Math.min(99, Math.floor((e.loaded / e.total) * 100)), posicao);
+        };
+        xhr.upload.onload = () => mostrarProgresso(100, posicao);
+        xhr.onload = () => {
+            encerrar();
+            if (xhr.status === 401) encerrarSessao('Sua sessão expirou. Entre novamente.');
+            resolve(new Response(xhr.responseText || null, { status: xhr.status }));
+        };
+        xhr.onerror = xhr.onabort = () => { encerrar(); reject(new TypeError('Falha no envio do vídeo')); };
+        mostrarProgresso(0, posicao);
+        abrirDialogo($('#dlg-envio'));
+        window.addEventListener('beforeunload', avisarSaida);
+        xhr.send(corpo);
+    });
+}
+
+const TAMANHO_MAXIMO_VIDEO = 500 * 1024 * 1024; // mesmo limite do servidor
+
 async function publicarDiario(e) {
     e.preventDefault();
     const descricao = $('#descricao-atividade').value.trim();
@@ -943,18 +993,58 @@ async function publicarDiario(e) {
         return;
     }
 
+    if (videosArquivo.some((arquivo) => arquivo.size > TAMANHO_MAXIMO_VIDEO)) {
+        toast('Cada vídeo pode ter no máximo 500 MB.', 'erro');
+        return;
+    }
+
     await comBotao($('#btn-publicar'), 'Publicando...', async () => {
         const fotos = [];
-        const videos = [];
         for (const arquivo of fotosArquivo) fotos.push(await comprimirImagem(arquivo, 1080, 0.7));
-        for (const arquivo of videosArquivo) videos.push(await lerArquivo(arquivo));
+        const post = { foto: fotos, descricao, data };
 
-        const resposta = await enviarJson('/diario/create', 'POST', { foto: fotos, video: videos, descricao, data });
+        // Vídeos vão como arquivo (multipart): o primeiro cria a publicação, os demais são anexados a ela
+        const [primeiroVideo, ...outrosVideos] = videosArquivo;
+        let resposta;
+        try {
+            if (primeiroVideo) {
+                const corpo = new FormData();
+                corpo.append('diario', new Blob([JSON.stringify(post)], { type: 'application/json' }));
+                corpo.append('video', primeiroVideo);
+                resposta = await enviarVideo('/diario/create', corpo, outrosVideos.length ? `Vídeo 1 de ${videosArquivo.length}. ` : '');
+            } else {
+                resposta = await enviarJson('/diario/create', 'POST', post);
+            }
+        } catch (erro) {
+            if (!primeiroVideo) throw erro;
+            // A conexão pode cair enquanto o servidor ainda comprime o vídeo
+            console.error(erro);
+            toast('A conexão caiu durante o envio. Antes de tentar de novo, aguarde alguns minutos e veja se a publicação apareceu.', 'erro');
+            carregarDiarioAdmin({ silencioso: true });
+            return;
+        }
         if (!resposta.ok) { await falhou(resposta, 'Não foi possível publicar a rotina.'); return; }
+
+        let falhas = 0;
+        if (outrosVideos.length) {
+            const { id } = await resposta.json();
+            for (const [indice, arquivo] of outrosVideos.entries()) {
+                const corpo = new FormData();
+                corpo.append('video', arquivo);
+                try {
+                    const anexo = await enviarVideo(`/diario/${id}/video`, corpo, `Vídeo ${indice + 2} de ${videosArquivo.length}. `);
+                    if (!anexo.ok) falhas++;
+                } catch (erro) {
+                    console.error(erro);
+                    falhas++;
+                }
+            }
+        }
         $('#form-diario').reset();
         $('#data').value = hojeISO();
         limparPreviewsDiario();
-        toast('Rotina publicada no site!');
+        if (falhas) toast(`Rotina publicada, mas ${falhas} vídeo(s) não foram enviados.`, 'erro');
+        else toast('Rotina publicada no site!');
         carregarDiarioAdmin({ silencioso: true });
     });
 }
