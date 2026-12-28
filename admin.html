@@ -50,6 +50,7 @@
             <button class="nav-btn" data-target="doacoes"><i data-lucide="wallet"></i><span>Financeiro</span></button>
             <button class="nav-btn" data-target="estrelinhas"><i
                     data-lucide="star"></i><span>Estrelinhas</span></button>
+            <button class="nav-btn" data-target="parceiros"><i data-lucide="handshake"></i><span>Parceiros</span></button>
             <button class="nav-btn" data-target="documentos"><i
                     data-lucide="folder-open"></i><span>Documentos</span></button>
         </nav>
@@ -286,6 +287,18 @@
             </section>
 
             <!-- ====================== DOCUMENTOS ====================== -->
+            <section id="parceiros" class="admin-section" hidden>
+                <header class="section-head">
+                    <div>
+                        <h2>Parceiros</h2>
+                        <p>Quem apoia a associação. Aparecem no site.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btn-novo-parceiro"><i data-lucide="plus"></i>
+                        Novo parceiro</button>
+                </header>
+                <div class="grid grid--cards" id="lista-parceiros"></div>
+            </section>
+
             <section id="documentos" class="admin-section" hidden>
                 <header class="section-head">
                     <div>
@@ -457,6 +470,27 @@
                     type="file" id="foto-estrelinha" accept="image/*"></div>
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary" id="btn-salvar-estrela">Salvar homenagem</button>
+                <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="dlg-parceiro" class="dlg" aria-labelledby="dlg-parceiro-titulo">
+        <form id="form-parceiro" class="dlg-card">
+            <header class="dlg-head">
+                <h2 id="dlg-parceiro-titulo">Novo parceiro</h2><button type="button" class="dlg-x" data-close
+                    aria-label="Fechar"><i data-lucide="x"></i></button>
+            </header>
+            <div class="form-group"><label for="nome-parceiro">Nome</label><input type="text" id="nome-parceiro"
+                    maxlength="120" required></div>
+            <div class="form-group"><label for="contato-parceiro">Contato <small>(telefone, @instagram, e-mail ou
+                        site)</small></label><input type="text" id="contato-parceiro" maxlength="200"></div>
+            <div class="form-group"><label for="info-parceiro">Informações adicionais</label><textarea
+                    id="info-parceiro" rows="3" maxlength="250"></textarea></div>
+            <div class="form-group"><label for="foto-parceiro">Logo ou foto <small id="dica-foto-parceiro"></small></label><input
+                    type="file" id="foto-parceiro" accept="image/*"></div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="btn-salvar-parceiro">Salvar parceiro</button>
                 <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
             </div>
         </form>

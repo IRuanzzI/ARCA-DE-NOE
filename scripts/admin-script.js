@@ -12,7 +12,7 @@ const $ = (seletor, raiz = document) => raiz.querySelector(seletor);
 const $$ = (seletor, raiz = document) => Array.from(raiz.querySelectorAll(seletor));
 
 const estado = {
-    animais: [], solicitacoes: [], diario: [], lancamentos: [], estrelas: [], documentos: [],
+    animais: [], solicitacoes: [], diario: [], lancamentos: [], estrelas: [], documentos: [], parceiros: [],
     filtroSolicitacoes: 'todas'
 };
 
@@ -269,7 +269,7 @@ function vazio(titulo, texto) {
 /* ------------------------------------------------------------------ navegação */
 const TITULOS = {
     dashboard: 'Início', solicitacoes: 'Solicitações', animais: 'Animais e prontuários', 'dia-a-dia': 'Dia-a-Dia',
-    doacoes: 'Financeiro', estrelinhas: 'Estrelinhas', documentos: 'Documentos'
+    doacoes: 'Financeiro', estrelinhas: 'Estrelinhas', parceiros: 'Parceiros', documentos: 'Documentos'
 };
 
 const CARREGADORES = {
@@ -279,6 +279,7 @@ const CARREGADORES = {
     'dia-a-dia': () => carregarDiarioAdmin(),
     doacoes: () => carregarFinanceiro(),
     estrelinhas: () => carregarEstrelinhas(),
+    parceiros: () => carregarParceiros(),
     documentos: () => carregarDocumentosGerais()
 };
 
@@ -1290,6 +1291,92 @@ async function salvarEstrelinha(e) {
     });
 }
 
+/* ------------------------------------------------------------------ parceiros */
+let parceiroEmEdicao = null;
+
+async function carregarParceiros() {
+    const lista = $('#lista-parceiros');
+    esqueleto(lista);
+    try {
+        const resposta = await fetchAutenticado('/parceiros');
+        if (!resposta.ok) { lista.innerHTML = ''; await falhou(resposta, 'Não foi possível carregar os parceiros.'); return; }
+        estado.parceiros = await resposta.json();
+        if (!estado.parceiros.length) { lista.innerHTML = vazio('Nenhum parceiro cadastrado', 'Use "Novo parceiro" para adicionar.'); return; }
+        lista.innerHTML = estado.parceiros.map((p) => `
+        <article class="item" data-id="${esc(p.id)}">
+            <div class="item-photo item-photo--logo">
+                <img src="${esc(imgSegura(p.foto))}" alt="Logo de ${esc(p.nome)}" loading="lazy" decoding="async">
+            </div>
+            <div class="item-body">
+                <h3>${esc(p.nome)}</h3>
+                ${p.contato ? `<p class="item-text">${esc(p.contato)}</p>` : ''}
+                ${p.infoAdicional ? `<p class="item-text">${esc(p.infoAdicional)}</p>` : ''}
+            </div>
+            <div class="item-actions">
+                <button type="button" class="btn btn-ghost btn-sm grow" data-act="editar"><i data-lucide="pencil"></i> Editar</button>
+                <button type="button" class="icon-btn icon-btn--danger" data-act="excluir" title="Excluir parceiro" aria-label="Excluir parceiro"><i data-lucide="trash-2"></i></button>
+            </div>
+        </article>`).join('');
+        icones();
+    } catch (erro) { lista.innerHTML = ''; erroDeRede(erro); }
+}
+
+function abrirParceiro(parceiro = null) {
+    parceiroEmEdicao = parceiro;
+    $('#form-parceiro').reset();
+    $('#dlg-parceiro-titulo').textContent = parceiro ? 'Editar parceiro' : 'Novo parceiro';
+    $('#nome-parceiro').value = parceiro?.nome || '';
+    $('#contato-parceiro').value = parceiro?.contato || '';
+    $('#info-parceiro').value = parceiro?.infoAdicional || '';
+    $('#dica-foto-parceiro').textContent = parceiro?.foto ? '(deixe vazio para manter a atual)' : '(opcional)';
+    abrirDialogo($('#dlg-parceiro'));
+    setTimeout(() => $('#nome-parceiro').focus(), 60);
+}
+
+function iniciarParceiros() {
+    $('#btn-novo-parceiro').addEventListener('click', () => abrirParceiro());
+    $('#form-parceiro').addEventListener('submit', salvarParceiro);
+    $('#lista-parceiros').addEventListener('click', async (e) => {
+        const alvo = e.target.closest('[data-act]');
+        if (!alvo) return;
+        const parceiro = estado.parceiros.find((p) => String(p.id) === alvo.closest('[data-id]').dataset.id);
+        if (!parceiro) return;
+        if (alvo.dataset.act === 'editar') {
+            abrirParceiro(parceiro);
+        } else if (await confirmar({ titulo: 'Excluir parceiro', texto: `Remover ${parceiro.nome} dos parceiros? Ele sai do site.` })) {
+            try {
+                const resposta = await fetchAutenticado(`/parceiros/deletar/${parceiro.id}`, { method: 'DELETE' });
+                if (!resposta.ok) { await falhou(resposta, 'Não foi possível excluir o parceiro.'); return; }
+                toast('Parceiro excluído.');
+                carregarParceiros();
+            } catch (erro) { erroDeRede(erro); }
+        }
+    });
+}
+
+async function salvarParceiro(e) {
+    e.preventDefault();
+    const nome = $('#nome-parceiro').value.trim();
+    if (!nome) { toast('Informe o nome do parceiro.', 'erro'); return; }
+    const editando = parceiroEmEdicao;
+    await comBotao($('#btn-salvar-parceiro'), 'Salvando...', async () => {
+        const arquivo = $('#foto-parceiro').files[0];
+        const foto = arquivo ? await comprimirImagem(arquivo, 600, 0.85) : editando?.foto;
+        // A API de parceiros recebe campos de formulário (não JSON) e regrava todos na edição
+        const corpo = new FormData();
+        corpo.append('nome', nome);
+        corpo.append('contato', $('#contato-parceiro').value.trim());
+        corpo.append('infoAdicional', $('#info-parceiro').value.trim());
+        if (foto) corpo.append('foto', foto);
+        const resposta = await fetchAutenticado(editando ? `/parceiros/editar/${editando.id}` : '/parceiros/cadastrar',
+            { method: editando ? 'PUT' : 'POST', body: corpo });
+        if (!resposta.ok) { await falhou(resposta, 'Não foi possível salvar o parceiro.'); return; }
+        $('#dlg-parceiro').close();
+        toast(editando ? 'Parceiro atualizado.' : 'Parceiro cadastrado.');
+        carregarParceiros();
+    });
+}
+
 /* ------------------------------------------------------------------ documentos gerais */
 let documentosLote = [];
 
@@ -1428,6 +1515,7 @@ function iniciar() {
     iniciarSolicitacoes();
     iniciarFinanceiro();
     iniciarEstrelinhas();
+    iniciarParceiros();
     iniciarDocumentos();
     icones();
 

@@ -219,6 +219,8 @@ button.stat:hover { transform: translateY(-3px); border-color: rgba(75, 192, 232
 .item:hover { border-color: rgba(75, 192, 232, .4); }
 .item-photo { position: relative; display: block; width: 100%; padding: 0; border: 0; aspect-ratio: 16 / 10; background: var(--bg-3); overflow: hidden; }
 .item-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+.item-photo--logo { background: #fff; }
+.item-photo--logo img { object-fit: contain; padding: 12px; }
 button.item-photo:hover img { transform: scale(1.05); }
 .diario-media { display: flex; gap: 10px; padding: 10px 10px 0; overflow-x: auto; scroll-snap-type: x mandatory; }
 .diario-media > * { flex: 0 0 100%; width: 100%; aspect-ratio: 16 / 10; scroll-snap-align: start; }

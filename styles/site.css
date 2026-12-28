@@ -338,6 +338,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .card--star .card-star svg { width: 26px; height: 26px; fill: currentColor; }
 
 /* ------------------------------------------------------------ doações */
+.nav a[hidden] { display: none; }
+.parceiros { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; padding: 0; list-style: none; }
+.parceiro { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(260px, 100%); padding: 22px 18px; text-align: center; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); overflow-wrap: anywhere; }
+.parceiro img { width: 120px; height: 120px; object-fit: contain; padding: 8px; border-radius: 16px; background: #fff; }
+.parceiro h3 { font-family: var(--font-title); font-size: 1.25rem; color: var(--white); }
+.parceiro p { margin: 0; font-size: .9rem; color: var(--muted); }
+.parceiro-contato { margin-top: auto; font-size: .9rem; font-weight: 600; color: var(--cyan); }
 .section--donate { background: linear-gradient(180deg, rgba(10, 29, 58, .9), rgba(8, 20, 40, .95)); }
 .section--donate::before {
     content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -462,7 +469,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ------------------------------------------------------------ responsivo */
 @media (max-width: 1100px) {
-    .nav a { padding: 8px 10px; font-size: .86rem; }
+    .nav a { padding: 8px 7px; font-size: .83rem; }
+    .brand-text { white-space: nowrap; }
     .brand-text small { display: none; }
 }
 

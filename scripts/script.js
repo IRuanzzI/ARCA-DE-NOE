@@ -674,6 +674,46 @@ async function entrar() {
 }
 
 /* ------------------------------------------------------------------ início */
+/* ------------------------------------------------------------------ parceiros */
+// O contato é texto livre: vira link quando dá para reconhecer o formato
+function linkContato(contato) {
+    const texto = String(contato ?? '').trim();
+    if (!texto) return '';
+    const digitos = texto.replace(/\D/g, '');
+    let href = '';
+    if (/^https?:\/\/\S+$/i.test(texto)) href = texto;
+    else if (/^www\.\S+$/i.test(texto)) href = `https://${texto}`;
+    else if (/^@[\w.]+$/.test(texto)) href = `https://www.instagram.com/${texto.slice(1)}/`;
+    else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(texto)) href = `mailto:${texto}`;
+    else if (/^[\d\s()+.-]+$/.test(texto) && digitos.length >= 8) href = `tel:${texto.startsWith('+') ? '+' : ''}${digitos}`;
+    if (!href) return `<span class="parceiro-contato">${esc(texto)}</span>`;
+    const externo = href.startsWith('http') ? ' target="_blank" rel="noopener noreferrer"' : '';
+    return `<a class="parceiro-contato" href="${esc(href)}"${externo}>${esc(texto.replace(/^https?:\/\/(www\.)?|\/$/gi, ''))}</a>`;
+}
+
+// A seção (e o link no menu) só aparece quando há parceiros cadastrados
+async function carregarParceiros() {
+    try {
+        const lista = await buscarJson('/parceiros');
+        if (!Array.isArray(lista) || !lista.length) return;
+        $('#parceiros-dinamico').innerHTML = lista.map((p) => {
+            const foto = imgSegura(p.foto);
+            return `
+            <li class="parceiro">
+                ${foto === PLACEHOLDER ? '' : `<img src="${esc(foto)}" alt="" loading="lazy" decoding="async">`}
+                <h3>${esc(p.nome)}</h3>
+                ${p.infoAdicional ? `<p>${esc(p.infoAdicional)}</p>` : ''}
+                ${linkContato(p.contato)}
+            </li>`;
+        }).join('');
+        $('#parceiros').hidden = false;
+        $('#link-parceiros').hidden = false;
+        icones();
+    } catch (erro) {
+        console.error(erro);
+    }
+}
+
 function iniciar() {
     // Qualquer imagem que falhar ao carregar (link antigo/quebrado) vira o placeholder, em vez de ícone quebrado
     document.addEventListener('error', (e) => {
@@ -702,6 +742,7 @@ function iniciar() {
     carregarAnimais();
     carregarDiaADia();
     carregarEstrelinhas();
+    carregarParceiros();
 }
 
 iniciar();
